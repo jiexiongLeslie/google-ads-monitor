@@ -181,7 +181,7 @@ def geo_goal_kind(name):
     return "other"
 
 
-def aggregate(module, account, start, end):
+def aggregate(module, account, start, end, ad_group_breakdown=False):
     recs = filter_records(module, account, start, end)
     # 落地页板块合并 PMax（asset_group 维度，无广告组，ad_group 用资产组名）
     if module == "final_url":
@@ -207,6 +207,8 @@ def aggregate(module, account, start, end):
             extra = {"criterion_id": key}
         else:
             continue
+        if ad_group_breakdown and module in ("keyword", "search_term"):
+            key = (key, r["campaign_name"], r["ad_group"])
         if geo_multi:
             # 三套口径：all 全量 / conv 仅含"转化"系列 / traffic 仅含"流量"系列
             kind = geo_goal_kind(r.get("campaign_name", ""))
@@ -1047,12 +1049,15 @@ def final_url_detail(account, start, end):
     recs += filter_records("asset_url", account, start, end)
 
     groups = {}
+    asset_names = {}
     for r in recs:
         camp = r.get("campaign_name", "")
         url = r.get("final_url") or ""
         key = (camp, url, r.get("channel", ""))
         g = groups.setdefault(key, new_agg())
         add_agg(g, r)
+        if r.get("asset_group"):
+            asset_names.setdefault(key, set()).add(r["asset_group"])
 
     camp_cost = {}
     for (camp, _u, _ch), g in groups.items():
@@ -1078,6 +1083,9 @@ def final_url_detail(account, start, end):
         if not camp or not urls or camp_cost.get(camp, 0) <= 0:
             continue
         url = urls[0]
+        ch = a["channel"]
+        if a.get("asset_group"):
+            asset_names.setdefault((camp, url, ch), set()).add(a["asset_group"])
         if (camp, url) in existing:
             continue
         existing.add((camp, url))
@@ -1085,6 +1093,9 @@ def final_url_detail(account, start, end):
                       "site": site_of(url), "impressions": 0, "clicks": 0, "cost": 0,
                       "conversions": 0, "conv_value": 0, "cpc": 0, "ctr": 0, "roas": 0, "cpa": 0})
 
+    for item in items:
+        key = (item["campaign_name"], item["final_url"], item["channel"])
+        item["asset_groups"] = sorted(asset_names.get(key, ()))
     items.sort(key=lambda x: (-x["cost"], x["campaign_name"], x["final_url"]))
     return items
 
@@ -1269,7 +1280,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             elif module == "final_url":
                 self._json({"records": final_url_detail(account, start, end)})
             elif module in ("keyword", "search_term", "geo"):
-                self._json({"records": aggregate(module, account, start, end)})
+                breakdown = qs.get("breakdown", [""])[0] == "ad_group"
+                self._json({"records": aggregate(module, account, start, end, ad_group_breakdown=breakdown)})
             elif module == "bf_links":
                 self._json({"records": bf_links(account, start, end)})
             elif module == "key_links":

@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <title>Google Ads 消耗监测</title>
 <style>
@@ -177,7 +178,7 @@ a:hover{text-decoration:underline}
 .quad .q.info{background:#eaf1fd;border-color:#c3d7f6}.quad .q.info .qt{color:#1a56db}
 .quad .q.mute{background:#f4f5f7}.quad .q.mute .qt{color:var(--tx2)}
 .chg{font-size:12px;font-weight:600}
-.chg.up{color:#C0392B}.chg.dn{color:#0F8A6B}.chg.flat{color:var(--tx2)}
+.chg.up{color:var(--tx2)}.chg.dn{color:var(--tx2)}.chg.flat{color:var(--tx2)}
 .usage{display:inline-block;min-width:52px;height:8px;background:#e8ebf0;border-radius:4px;overflow:hidden;vertical-align:middle;margin-right:5px}
 .usage>i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#2f6fed,#1a56db)}
 .usage>i.over{background:#D85A30}.usage>i.low{background:#B4B2A9}
@@ -237,24 +238,230 @@ a:hover{text-decoration:underline}
 
 @media (max-width:1420px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}#t_kl{min-width:1120px}#t_kl th,#t_kl td{padding:8px 5px}#t_kl .pill{padding:2px 6px}#kl_cat button,#kl_site button{padding:5px 8px;font-size:12px;gap:5px}#kl_market button{padding:5px 9px}}
 @media (max-width:980px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Dashboard layout and shared controls */
+:root{--bg:#f3f6fb;--bd:#dfe6ef;--tx:#17263b;--tx2:#53667d;--ac:#245bd7;--ok:#147756;--warn:#a4342b;--sh:0 2px 5px #192e4910}
+body{font-family:"Segoe UI","Microsoft YaHei",sans-serif}
+aside{width:208px;background:#122238;box-shadow:none}
+nav button{font-size:14px;color:#b4c4d9;border-radius:8px}
+nav button .ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{background:#2559bf;box-shadow:none}
+main{max-width:1840px;padding:22px clamp(14px,2vw,30px) 32px}
+.page-heading,.page-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.page-heading{justify-content:space-between;margin-bottom:12px}
+.page-heading h1{font-size:clamp(23px,2.3vw,30px);font-weight:720;line-height:1.25}
+.page-actions .fresh{white-space:normal;margin-left:0}
+.refreshinfo{display:block;margin-bottom:8px}
+.refreshinfo:empty,.fresh:empty{display:none}
+#refresh{background:#fff;color:#2454a9;border-color:#c6d5eb;box-shadow:none}
+#refresh:hover{background:#eaf1fd}
+.hrow,.toolgrp,.seg.site{flex-wrap:wrap}
+.dategrp{border:0;padding-left:0}
+.applied-range{margin-top:8px;color:var(--tx2);font-size:12px}
+.querybtn{background:var(--ac);color:white;border-color:var(--ac)}
+.querybtn:hover{background:#194bae;color:white}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #4580e7;outline-offset:2px}
+.kpi{border-radius:10px;box-shadow:none}
+.kpi::before,section h2::before{display:none}
+.kpi .v{font-size:26px}
+section{min-width:0;padding:15px 17px;border-radius:11px}
+section h2{font-size:16px;padding-bottom:9px;margin-bottom:12px;align-items:baseline}
+section h2 .hint{font-size:12px}
+#kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+.overview-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px}
+.budget-row{display:grid;gap:3px;padding:5px 8px;border-radius:7px}
+.budget-row.is-current{background:#edf4ff}
+.budget-caption{display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.budget-caption strong{font-size:13px}
+.budget-caption span{color:var(--tx2);font-size:12px}
+.budget-track{position:relative;height:5px;background:#e8eef6;border-radius:10px}
+.budget-track .fill{display:block;height:100%;border-radius:inherit;background:#2970db}
+.budget-track .clock{position:absolute;top:-2px;height:9px;border-left:2px solid #334862}
+.budget-track[data-state="ahead"] .fill{background:#b87616}
+.budget-track[data-state="over"] .fill{background:#b7463c}
+.budget-summary{padding:8px;border-top:1px solid var(--bd2)}
+.chart-legend{display:flex;align-items:center;gap:14px;flex-wrap:wrap;color:var(--tx2);font-size:12px}
+.chart-legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+.trend-plot{display:block;width:100%;height:auto;overflow:visible}
+.chart-label{color:var(--tx2);font-size:12px;margin-top:7px}
+.section-tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--bd);margin:0 0 12px}
+.section-tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--tx2);padding:8px 12px}
+.section-tabs button[aria-pressed="true"]{border-bottom-color:var(--ac);color:var(--ac);font-weight:650}
+.table-frame{max-width:100%;overflow:auto;max-height:600px}
+.table-frame table{min-width:max-content}
+.table-frame thead th{position:sticky;top:0;z-index:2;background:#edf3fa}
+.table-frame tr>:first-child{position:sticky;left:0;background:#fff;z-index:1}
+.table-frame thead tr>:first-child{z-index:3;background:#edf3fa}
+table .num,table td{font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+@media(max-width:1050px){.overview-grid{grid-template-columns:1fr}}
+@media(max-width:620px){#kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+input[type=search]{min-width:0;padding:7px 10px;border:1px solid #cbd6e4;border-radius:7px;background:#fff;color:var(--tx);font:inherit}
+.column-toggle{display:inline-flex;gap:5px;align-items:center;margin:0 0 8px;color:var(--tx2);font-size:12px}
+#campaign-table:not(.extra-columns) #t_camp :is(th,td):is(:nth-child(3),:nth-child(4),:nth-child(8),:nth-child(9),:nth-child(10),:nth-child(11),:nth-child(15)){display:none}
+#t_camp td:nth-child(2){max-width:420px;white-space:normal}
+dialog{position:fixed;inset:0 0 0 auto;margin:0;width:min(630px,100vw);max-width:100%;height:100%;max-height:100%;padding:20px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);box-shadow:-10px 0 35px #12223826;overflow:auto}
+dialog::backdrop{background:#15233755}
+.dialog-head,.mini-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.dialog-head h2{font-size:20px}
+#campaign-detail section{margin-top:10px}
+.rank-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 17px;margin-bottom:16px}
+.rank-row{display:grid;grid-template-columns:minmax(78px,1fr) minmax(30px,1.7fr) minmax(45px,auto);align-items:center;gap:8px;padding:5px 7px;border:0;background:#f5f8fd;color:var(--tx);text-align:left;font-size:12px}
+.rank-row:hover,.rank-row[aria-pressed=true]{background:#e6f0ff}
+.rank-track{height:6px;background:#e1eaf7;border-radius:4px;overflow:hidden}
+.rank-track i{display:block;height:100%;background:#477ee0;border-radius:inherit}
+.rank-row strong{text-align:right;font-variant-numeric:tabular-nums}
+.link-identity{white-space:normal;overflow-wrap:anywhere}
+.link-identity small{display:block;color:var(--tx2)}
+.link-identity button{padding:3px 7px;margin-top:4px;font-size:12px}
+#t_url{min-width:800px}
+#t_url td.url{display:table-cell;width:260px;max-width:260px}
+#page-load-status{color:var(--tx2);margin-bottom:10px;font-size:13px}
+#page-load-status:empty{display:none}
+.page[aria-busy=true] section{opacity:.58}
+@media(max-width:620px){.rank-list{grid-template-columns:1fr}}
+
+.product-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:10px;margin:8px 0 14px}
+.product-card{border:1px solid var(--bd);border-radius:8px;background:#f9fbfe;padding:10px}
+.product-card h3{font-size:15px;margin-bottom:4px}
+.product-card p{font-size:12px;color:var(--tx2)}
+.product-card .chart-legend{margin-top:6px}
+.sales-kpis{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:6px}
+#sales-rank{grid-template-columns:1fr}
+details.pw-group{margin-bottom:8px}
+details.pw-group>summary{cursor:pointer;padding:9px 12px;font-weight:650;background:#f2f6fc}
+details.pw-group>summary small{color:var(--tx2);font-weight:400;margin-left:8px}
+@media(max-width:670px){.sales-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.asset-names{display:block;color:var(--tx2)}
+#quadrant-target{width:65px;padding:4px 6px;border:1px solid var(--bd);border-radius:5px;font:inherit}
+#c_quad button{white-space:normal;text-align:left}
+#c_quad button span{display:block}
+
+/* Navigation and motion */
+:root{--motion-ease:cubic-bezier(.22,.68,.3,1);--nav-width:212px}
+.mobile-nav,#nav-scrim{display:none}
+#sidebar{width:var(--nav-width);background:#101f34;transition:width 180ms var(--motion-ease);z-index:8}
+#sidebar .logo{display:flex;align-items:center;gap:11px;padding:20px 17px;border-color:#ffffff18}
+.brand-mark{display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:9px;background:#467ee7;color:white;font-size:21px;font-weight:750}
+.brand-copy{min-width:0;white-space:nowrap}
+.brand-copy strong{display:block;font-size:16px;letter-spacing:.12em;line-height:1.1}
+#sidebar .brand-copy small{margin-top:4px;color:#a7b9d0}
+#nav{position:relative;display:block;padding:12px 10px;scrollbar-width:thin;scrollbar-color:#496481 transparent}
+.nav-group+.nav-group{margin-top:12px}
+.nav-group-label{padding:4px 11px;color:#95aac6;font-size:11px;font-weight:600;white-space:nowrap}
+#nav button{position:relative;z-index:1;height:42px;margin:1px 0;padding:0 11px;gap:9px;color:#becfe4;transition:color 120ms,background 120ms}
+#nav button:hover{background:#ffffff13;color:white}
+#nav button.on{background:#294c80;color:#fff}
+#nav.has-indicator button.on{background:transparent}
+.nav-indicator{pointer-events:none;display:none;position:absolute;z-index:0;left:10px;right:10px;top:0;height:42px;border-radius:8px;background:#294c80;border-left:3px solid #80afff;transition:transform 180ms var(--motion-ease)}
+#nav.has-indicator .nav-indicator{display:block}
+#nav button .nav-label{overflow:hidden;text-overflow:ellipsis}
+.sidebar-foot{display:flex;align-items:center;justify-content:space-between;gap:3px;padding:12px 13px;white-space:nowrap}
+#nav-collapse{display:grid;place-items:center;flex:0 0 34px;height:32px;padding:0;color:#d7e5fa;background:#1a2d49;border:1px solid #ffffff20;border-radius:7px}
+#nav-collapse svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;transition:transform 180ms var(--motion-ease)}
+#sidebar.is-compact{--nav-width:66px}
+#sidebar.is-compact .brand-copy,#sidebar.is-compact .nav-label,#sidebar.is-compact .nav-group-label{display:none}
+#sidebar.is-compact .logo,#sidebar.is-compact .sidebar-foot,#sidebar.is-compact nav button{justify-content:center;padding-inline:0}
+#sidebar.is-compact .nav-group+.nav-group{border-top:1px solid #ffffff20;padding-top:8px;margin-top:8px}
+#sidebar.is-compact #nav-collapse svg{transform:rotate(180deg)}
+.page.on{animation:page-appear 150ms var(--motion-ease)}
+@keyframes page-appear{from{opacity:.45}to{opacity:1}}
+.section-tabs{position:relative}
+.section-tabs button{transition:color 120ms}
+.section-tabs.has-indicator button[aria-pressed=true]{border-bottom-color:transparent}
+.tabs-indicator{position:absolute;height:2px;background:var(--ac);border-radius:2px;pointer-events:none;left:0;top:0;transition:transform 180ms var(--motion-ease),width 180ms var(--motion-ease)}
+dialog[open]{animation:detail-slide 200ms var(--motion-ease)}
+dialog[open]::backdrop{animation:page-appear 150ms var(--motion-ease)}
+@keyframes detail-slide{from{transform:translateX(18px);opacity:.68}to{transform:translateX(0);opacity:1}}
+.trend-plot.appear{animation:page-appear 160ms var(--motion-ease)}
+.page[aria-busy=true] section{opacity:1}
+#page-load-status[data-loading=true]::before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;border:2px solid #c1d1ef;border-top-color:var(--ac);animation:loading-spin 650ms linear infinite}
+@keyframes loading-spin{to{transform:rotate(360deg)}}
+#page-title:focus{outline:none}
+@media(max-width:860px){
+  .mobile-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 14px;background:#101f34;color:#fff;z-index:9}
+  .mobile-brand{letter-spacing:.14em;font-weight:750}
+  #mobile-nav-toggle{display:flex;align-items:center;gap:8px;background:#1c3455;color:#fff;border-color:#ffffff23}
+  #sidebar{position:fixed;inset:0 auto 0 0;display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;width:min(260px,83vw);height:100%;height:100dvh;transform:translateX(-100%);visibility:hidden;transition:transform 200ms var(--motion-ease),visibility 200ms}
+  #sidebar.is-open{transform:translateX(0);visibility:visible}
+  #sidebar .logo{justify-content:flex-start;border-right:0}
+  #sidebar .sidebar-foot{display:flex}
+  #nav-collapse{display:none}
+  .nav-group+.nav-group{margin-top:10px}
+  #nav-scrim:not([hidden]){display:block;position:fixed;inset:0;background:#101f348c;z-index:7;animation:page-appear 150ms var(--motion-ease)}
+  .mobile-nav:has([aria-expanded=true]){z-index:6}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+
+.sr-text{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.metric-value{font-variant-numeric:tabular-nums}
+.kpi:has(.metric-value) .v{display:grid;grid-template-rows:auto 17px;gap:1px;min-width:0}
+.metric-delta{font-size:12px;font-weight:600;color:#53667d;letter-spacing:0;white-space:nowrap}
+.local-status{font-size:13px;color:var(--tx2);margin-bottom:8px}
+.local-status:empty{display:none}
+
+#account-trend{position:relative}
+.chart-guide{stroke:#35567c;stroke-width:1;stroke-dasharray:3 3;pointer-events:none}
+.trend-detail{position:absolute;z-index:3;pointer-events:none;top:4px;right:6px;max-width:94%;padding:4px 8px;background:#142a47;color:white;border-radius:6px;font-size:11px;line-height:1.4;font-variant-numeric:tabular-nums}
+.rank-track i{transition:width 240ms var(--motion-ease)}
+#keyword-result-count{font-variant-numeric:tabular-nums;color:var(--tx2);font-size:12px}
+
+details[open]>:not(summary){animation:page-appear 150ms var(--motion-ease)}
+#kw_more,#st_more{min-height:35px}
 </style>
 </head>
 <body>
-<aside>
-  <div class="logo">📊 消耗监测<small>Google Ads · 6 账户</small></div>
-  <nav id="nav">
-    <button data-p="p_account" class="on"><span class="ico">👤</span>账户数据</button>
-    <button data-p="p_campaign"><span class="ico">📈</span>广告系列消耗</button>
-    <button data-p="p_product"><span class="ico">📦</span>重点产品周报</button>
-    <button data-p="p_shopify"><span class="ico">🏪</span>店铺销售</button>
-    <button data-p="p_geo"><span class="ico">🌍</span>国家/地区消耗</button>
-    <button data-p="p_url"><span class="ico">🔗</span>落地页消耗</button>
-    <button data-p="p_kw"><span class="ico">🔑</span>关键词消耗</button>
+<div class="mobile-nav">
+  <span class="mobile-brand">SUNLU</span>
+  <button id="mobile-nav-toggle" type="button" aria-controls="sidebar" aria-expanded="false">
+    <span id="mobile-nav-label">账户数据</span><span aria-hidden="true">⌄</span>
+  </button>
+</div>
+<div id="nav-scrim" aria-hidden="true" hidden></div>
+<aside id="sidebar">
+  <div class="logo">
+    <div class="brand-mark" aria-hidden="true">S</div>
+    <div class="brand-copy"><strong>SUNLU</strong><small>广告监测</small></div>
+  </div>
+  <nav id="nav" aria-label="看板模块">
+    <span class="nav-indicator" aria-hidden="true"></span>
+    <div class="nav-group" role="group" aria-label="投放监测">
+      <p class="nav-group-label" aria-hidden="true">投放监测</p>
+      <button data-p="p_account" class="on" title="账户数据" aria-label="账户数据"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4v8H3z M10 4h4v16h-4z M17 8h4v12h-4z"/></svg><span class="nav-label">账户数据</span></button>
+      <button data-p="p_campaign" title="广告系列消耗" aria-label="广告系列消耗"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18 M6 16l5-6 4 3 5-8"/></svg><span class="nav-label">广告系列消耗</span></button>
+      <button data-p="p_geo" title="国家/地区消耗" aria-label="国家/地区消耗"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 1 0 18 9 9 0 1 1 0-18z M3 12h18 M12 3c-5 4-5 14 0 18 M12 3c5 4 5 14 0 18"/></svg><span class="nav-label">国家/地区消耗</span></button>
+    </div>
+    <div class="nav-group" role="group" aria-label="经营周报">
+      <p class="nav-group-label" aria-hidden="true">经营周报</p>
+      <button data-p="p_product" title="重点产品周报" aria-label="重点产品周报"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 5 9-5 M12 12v9"/></svg><span class="nav-label">重点产品周报</span></button>
+      <button data-p="p_shopify" title="店铺销售" aria-label="店铺销售"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l2-5h14l2 5 M3 9v4h18V9 M5 13v8h14v-8 M9 21v-6h6v6"/></svg><span class="nav-label">店铺销售</span></button>
+    </div>
+    <div class="nav-group" role="group" aria-label="明细诊断">
+      <p class="nav-group-label" aria-hidden="true">明细诊断</p>
+      <button data-p="p_url" title="落地页消耗" aria-label="落地页消耗"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15l6-6 M8 13l-3 3a3 3 0 0 0 4 4l4-4 M11 8l4-4a3 3 0 0 1 4 4l-3 3"/></svg><span class="nav-label">落地页消耗</span></button>
+      <button data-p="p_kw" title="关键词消耗" aria-label="关键词消耗"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4a6 6 0 1 1 0 12 6 6 0 1 1 0-12z M15 15l5 5"/></svg><span class="nav-label">关键词消耗</span></button>
+    </div>
   </nav>
-  <div class="foot"><b>SUNLU 广告数据中心</b><br>本地存档 · USD 计价</div>
+  <div class="foot sidebar-foot">
+    <span class="nav-label">本地存档 · USD</span>
+    <button id="nav-collapse" type="button" aria-controls="nav" aria-expanded="true" aria-label="收窄侧栏" title="收窄侧栏">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg>
+    </button>
+  </div>
 </aside>
 <main>
-<header>
+<div class="page-heading">
+  <h1 id="page-title" tabindex="-1">账户数据</h1>
+  <div class="page-actions">
+    <span id="freshness" class="fresh" role="status"></span>
+    <button class="warn" id="refresh" title="从 Google Ads 和 Shopify 抓取数据">抓取最新数据</button>
+  </div>
+</div>
+<p id="refreshinfo" class="refreshinfo" role="status"></p>
+<header id="global-filters">
   <div class="hrow">
     <div class="sitebox toolgrp">
       <span class="glabel">站点</span>
@@ -273,29 +480,36 @@ a:hover{text-decoration:underline}
         <button data-v="lastmonth">上月</button>
       </div>
       <span class="daterange"><input type="date" id="start"><span class="tilde">~</span><input type="date" id="end"></span>
-      <button class="querybtn" id="query" title="仅按当前日期/站点重新加载已抓取的数据，不消耗 API">🔍 查询</button>
-    </div>
-    <div class="hdr-right">
-      <span class="refreshinfo" id="refreshinfo"></span>
-      <button class="warn" id="refresh" title="从 Google Ads 重新抓取数据（消耗 API 配额）">🔄 立即刷新数据</button>
+      <button class="querybtn" id="query" title="仅按当前日期/站点重新加载已抓取的数据，不消耗 API">查询</button>
     </div>
   </div>
+  <p id="applied-range" class="applied-range" role="status"></p>
 </header>
+<p id="page-load-status" role="status"></p>
 
 <div class="page on" id="p_account">
-  <section>
-    <h2><span>账户预算与消耗进度 <span class="fresh" id="freshness"></span></span> <span class="hint">预算为启用中每日预算合计 · 当日时间进度按北京时间 24 小时制 · 每轮数据刷新时同步更新预算</span></h2>
-    <table id="t_budget"><thead><tr><th>账户</th><th class="num">今日预算</th><th class="num">今日消耗</th><th class="num">消耗进度</th><th class="num">当日时间进度</th><th>状态</th></tr></thead><tbody></tbody></table>
-  </section>
   <div class="kpis" id="kpis"></div>
-  <section>
-    <h2>日数据趋势 <span class="hint">柱=消耗与转化价值（金额）· 折线=ROAS · 三指标各自独立刻度，悬停看真实值</span></h2>
-    <svg id="chart" viewBox="0 0 1200 260" preserveAspectRatio="none" height="260"></svg>
-  </section>
+  <div class="overview-grid">
+    <section>
+      <h2>日数据趋势</h2>
+      <div id="account-trend"></div>
+    </section>
+    <section>
+      <h2>今日预算进度 <span id="budget-time" class="hint"></span></h2>
+      <div id="budget-list"></div>
+    </section>
+  </div>
+  <div class="section-tabs" role="group" aria-label="账户明细">
+    <button data-pane="account-channel" aria-pressed="true">广告类型消耗</button>
+    <button data-pane="account-budget" aria-pressed="false">预算明细</button>
+  </div>
+  <div id="account-channel">
   <section>
     <h2>广告类型消耗 <span class="hint">按 campaign 类型拆分</span></h2>
-    <table id="t_channel"><thead><tr><th>类型</th><th class="num">预算</th><th class="num">消耗</th><th class="num">占比</th><th class="num">展示</th><th class="num">点击</th><th class="num">CTR</th><th class="num">CPC</th><th class="num">转化</th><th class="num">ROAS</th></tr></thead><tbody></tbody></table>
+    <div class="table-frame"><table id="t_channel"><thead><tr><th>类型</th><th class="num">预算</th><th class="num">消耗</th><th class="num">占比</th><th class="num">展示</th><th class="num">点击</th><th class="num">CTR</th><th class="num">CPC</th><th class="num">转化</th><th class="num">ROAS</th></tr></thead><tbody></tbody></table></div>
   </section>
+  </div>
+  <div id="account-budget" hidden>
   <section>
     <h2>各站点广告类型预算
     </h2>
@@ -303,7 +517,7 @@ a:hover{text-decoration:underline}
         <span class="hint">启用中系列每日预算 · 占比为该类型占账户总预算的比例 · 按系列名分类</span>
         <select id="bc_filter"><option value="all">全部广告</option><option value="conv">转化广告</option><option value="traffic">流量广告</option></select>
   </div>
-    <table id="t_bc"><thead></thead><tbody></tbody></table>
+    <div class="table-frame"><table id="t_bc"><thead></thead><tbody></tbody></table></div>
   </section>
   <section>
     <h2>各站点每周投放预算
@@ -312,16 +526,20 @@ a:hover{text-decoration:underline}
         <span class="hint">按广告系列投放时间（ad schedule）汇总 · 占比为当天预算占该站点满额日预算 · 未设置投放时段视为每天投放</span>
         <select id="week_filter"><option value="all">全部广告</option><option value="conv">转化广告</option><option value="traffic">流量广告</option></select>
   </div>
-    <table id="t_week"><thead></thead><tbody></tbody><tfoot></tfoot></table>
+    <div class="table-frame"><table id="t_week"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
   </section>
+  </div>
 </div>
 
 <div class="page" id="p_campaign">
+<div class="section-tabs" id="campaign-tabs" role="group" aria-label="模块视图"><button data-pane="campaign-table" aria-pressed="true">系列明细</button><button data-pane="campaign-analysis" aria-pressed="false">表现分析</button></div>
+<div id="campaign-table">
   <section>
     <h2>广告系列总览 <span class="fresh" id="cfresh"></span>
     </h2>
   <div class="filterbar">
         <span class="hint">含启用中 + 区间内有消耗的未启用系列 · 消耗/转化为所选区间真实数据 · 点表头排序</span>
+        <input type="search" id="campaign-search" placeholder="搜索广告系列" aria-label="搜索广告系列">
         <select id="c_site"><option value="all">全部站点</option></select>
         <select id="c_channel"><option value="all">全部类型</option></select>
         <select id="c_goal">
@@ -337,48 +555,57 @@ a:hover{text-decoration:underline}
         </select>
   </div>
     <div class="kpis" id="c_kpis"></div>
-    <table id="t_camp"><thead><tr>
+    <div class="mini-tools">
+      <label class="column-toggle"><input type="checkbox" id="campaign-columns"> 显示更多列</label>
+      <button id="clear-quadrant" hidden></button>
+    </div>
+    <div class="table-frame"><table id="t_camp"><thead><tr>
       <th>站点</th><th>广告系列</th><th>类型</th><th class="num">日预算</th><th class="num">消耗</th>
       <th class="num">预算执行</th><th class="num">环比</th><th class="num">展示</th><th class="num">点击</th>
       <th class="num">CTR</th><th class="num">CPC</th><th class="num">转化</th><th class="num">CPA</th><th class="num">ROAS</th><th class="num">活跃天数</th>
-    </tr></thead><tbody></tbody></table>
+    </tr></thead><tbody></tbody></table></div>
     <div class="camp-sum" id="camp_sum"></div>
     <div class="more" id="camp_more"></div>
   </section>
-
+</div>
+<div id="campaign-analysis" hidden>
   <div class="camp-grid">
     <section>
       <h2>各站点系列对比 <span class="hint">按转化/流量拆分 · 系列数 / 消耗 / 执行率 / ROAS</span></h2>
-      <table id="t_csite"><thead><tr><th>站点</th><th>目标</th><th class="num">系列数</th><th class="num">消耗</th><th class="num">日预算合计</th><th class="num">执行率</th><th class="num">ROAS</th></tr></thead><tbody></tbody></table>
+      <div class="table-frame"><table id="t_csite"><thead><tr><th>站点</th><th>目标</th><th class="num">系列数</th><th class="num">消耗</th><th class="num">日预算合计</th><th class="num">执行率</th><th class="num">ROAS</th></tr></thead><tbody></tbody></table></div>
     </section>
     <section>
       <h2>广告类型分布 <span class="hint">类型 × 转化/流量 · 消耗与占比</span></h2>
-      <table id="t_ctype"><thead><tr><th>类型</th><th>目标</th><th class="num">系列数</th><th class="num">消耗</th><th class="num">占比</th><th class="num">ROAS</th></tr></thead><tbody></tbody></table>
+      <div class="table-frame"><table id="t_ctype"><thead><tr><th>类型</th><th>目标</th><th class="num">系列数</th><th class="num">消耗</th><th class="num">占比</th><th class="num">ROAS</th></tr></thead><tbody></tbody></table></div>
     </section>
   </div>
 
   <section>
-    <h2>消耗 Top 10 与环比 <span class="hint">红↑涨 绿↓跌 · 环比 = 所选区间往前推等长时间</span></h2>
-    <table id="t_ctop"><thead><tr><th>#</th><th>站点</th><th>广告系列</th><th class="num">本期消耗</th><th class="num">上期消耗</th><th class="num">变化</th><th class="num">ROAS</th></tr></thead><tbody></tbody></table>
+    <h2>消耗 Top 10 与环比 <span class="hint">环比 = 所选区间往前推等长时间</span></h2>
+    <div class="table-frame"><table id="t_ctop"><thead><tr><th>#</th><th>站点</th><th>广告系列</th><th class="num">本期消耗</th><th class="num">上期消耗</th><th class="num">变化</th><th class="num">ROAS</th></tr></thead><tbody></tbody></table></div>
   </section>
 
   <section>
-    <h2>转化效率象限 <span class="hint">按消耗高低 × ROAS 达标(≥1)分层 · 快速定位该加码/该砍的系列</span></h2>
+    <h2>转化效率象限 <span class="hint" id="quadrant-median"></span></h2>
+    <label class="column-toggle">ROAS 目标 <input id="quadrant-target" type="number" min="0" step="0.1" value="1"></label>
     <div class="quad" id="c_quad"></div>
   </section>
 
-  <section>
-    <h2>系列消耗趋势 <span class="hint">点上方总览表任意系列名查看逐日曲线</span>
-      <span style="margin-left:auto;font-size:13px;color:var(--tx2)" id="ctrend_name">未选择系列</span>
-    </h2>
-    <svg id="ctrend" viewBox="0 0 1200 200" preserveAspectRatio="none"></svg>
-  </section>
+
 
   <section>
     <h2>有消耗但未在启用名单 <span class="hint">近期有消耗记录、但当前预算文件未列为启用 · 多为历史停投系列；<b>已并入上方「广告系列总览」统一统计</b>，此处单列便于单独排查</span></h2>
-    <table id="t_cextra"><thead><tr><th>站点</th><th>广告系列</th><th>类型</th><th class="num">消耗</th><th class="num">转化</th><th class="num">ROAS</th><th class="num">最近消耗</th></tr></thead><tbody></tbody></table>
+    <div class="table-frame"><table id="t_cextra"><thead><tr><th>站点</th><th>广告系列</th><th>类型</th><th class="num">消耗</th><th class="num">转化</th><th class="num">ROAS</th><th class="num">最近消耗</th></tr></thead><tbody></tbody></table></div>
     <div class="more" id="cextra_more"></div>
   </section>
+
+</div>
+<dialog id="campaign-detail" aria-label="广告系列详情"><div class="dialog-head"><h2>系列详情</h2><form method="dialog"><button aria-label="关闭详情">关闭</button></form></div><div class="kpis" id="campaign-detail-kpis"></div>  <section>
+    <h2>系列消耗趋势
+      <span style="margin-left:auto;font-size:13px;color:var(--tx2)" id="ctrend_name">未选择系列</span>
+    </h2>
+    <svg id="ctrend" viewBox="0 0 1200 200" preserveAspectRatio="none"></svg>
+  </section></dialog>
 </div>
 
 <div class="page" id="p_product">
@@ -390,14 +617,15 @@ a:hover{text-decoration:underline}
         <option value="0">全部系列</option><option value="1">仅启用中系列</option>
       </select></div>
       <div class="fld"><label>指标</label><select id="pw_metric">
-        <option value="all">广告和销售额</option><option value="ads">仅广告</option><option value="sales">仅销售额</option>
+        <option value="all">全部指标</option><option value="ads">投放指标</option><option value="sales">广告归因表现</option>
       </select></div>
       <div class="fld"><label>展示周数</label><select id="pw_weeks">
         <option value="4">4 周</option><option value="5" selected>5 周</option><option value="6">6 周</option><option value="8">8 周</option>
       </select></div>
       <div class="fld"><label>最近一周的周一</label><input type="date" id="pw_anchor"></div>
     </div>
-    <div id="pw_content"><div class="hint">加载中…</div></div>
+    <p id="pw_status" class="local-status" role="status"></p>
+    <div id="pw_content"></div>
   </section>
 </div>
 
@@ -411,11 +639,14 @@ a:hover{text-decoration:underline}
       </select></div>
       <div class="fld"><label>最近一周的周一</label><input type="date" id="sp_anchor"></div>
     </div>
-    <div id="sp_content"><div class="hint">加载中…</div></div>
+    <p id="sp_status" class="local-status" role="status"></p>
+    <div id="sp_content"></div>
   </section>
 </div>
 
 <div class="page" id="p_geo">
+<div class="section-tabs" id="geo-tabs" role="group" aria-label="模块视图"><button data-pane="geo-performance" aria-pressed="true">用户所在地表现</button><button data-pane="geo-budget" aria-pressed="false">全球站投放预算</button></div>
+<div id="geo-performance">
   <section>
     <h2>国家/地区消耗
     </h2>
@@ -425,9 +656,14 @@ a:hover{text-decoration:underline}
         <select id="geo_goal"><option value="all">全部广告</option><option value="conv">转化广告</option><option value="traffic">流量广告</option></select>
         <select id="geo_region"></select>
   </div>
-    <table id="t_geo"><thead></thead><tbody></tbody><tfoot></tfoot></table>
+    <div class="mini-tools"><label>排名指标 <select id="geo-metric"><option value="cost">消耗</option><option value="conversions">转化</option><option value="roas">ROAS</option></select></label><span id="geo-period" class="hint"></span></div>
+    <div id="geo-rank" class="rank-list"></div>
+    <div id="geo-country-filter" class="mini-tools" hidden><button id="geo-clear-country">清除国家筛选</button></div>
+    <div class="table-frame"><table id="t_geo"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
     <div class="more" id="geo_more"></div>
   </section>
+</div>
+<div id="geo-budget" hidden>
   <section>
     <h2>全球站国家预算
     </h2>
@@ -435,11 +671,15 @@ a:hover{text-decoration:underline}
         <span class="hint">按系列名归属国家（含 us→美国 / eu→欧洲 / ca→加拿大 / au→澳大利亚）· 占比为占该账户总预算比例 · 仅启用中系列</span>
         <select id="gb_filter"><option value="all">全部广告</option><option value="conv">转化广告</option><option value="traffic">流量广告</option></select>
   </div>
-    <table id="t_gb"><thead></thead><tbody></tbody></table>
+    <div class="table-frame"><table id="t_gb"><thead></thead><tbody></tbody></table></div>
   </section>
 </div>
 
+</div>
+
 <div class="page" id="p_url">
+<div class="section-tabs" id="landing-tabs" role="group" aria-label="模块视图"><button data-pane="landing-key" aria-pressed="true">重点产品</button><button data-pane="landing-all" aria-pressed="false">全部落地页</button><button data-pane="landing-events" aria-pressed="false">活动专题</button></div>
+<div id="landing-key">
   <section>
     <h2>重点产品链接消耗 <span class="hint" id="kl_hint">全球站重点链接 · 市场按广告系列名区分（含 us→美国 / eu→欧洲）· Search + PMax 资产组合计</span></h2>
     <div class="kl-bar">
@@ -459,41 +699,61 @@ a:hover{text-decoration:underline}
       </div>
     </div>
     <div class="kpis" id="kl_kpis"></div>
-    <div class="pw-wrap"><table id="t_kl"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
+    <div class="table-frame"><table id="t_kl"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
     <div class="kl-note" id="kl_note"></div>
   </section>
+</div>
+<div id="landing-all" hidden>
+  <section>
+    <h2>落地页消耗明细 <span class="hint">按 系列 × Final URL · 含 PMax 资产组</span></h2>
+    <div class="filterbar">
+      <span class="hint">启用资产组全展示，关闭仅显有消耗</span>
+      <input type="search" id="landing-search" placeholder="搜索产品、域名或路径" aria-label="搜索落地页">
+      <select id="fu_site"></select>
+      <select id="fu_channel"></select>
+      <select id="fu_campaign"></select>
+    </div>
+    <div class="table-frame"><table id="t_url"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
+    <div class="more" id="url_more"></div>
+  </section>
+</div>
+<div id="landing-events" hidden>
   <section>
     <h2>黑五网一链接花费 <span class="hint">按活动归属聚合 · 点击名称跳转落地页</span>
     </h2>
   <div class="filterbar">
         <label style="display:flex;align-items:center;gap:4px;font-size:12px;color:var(--tx2);cursor:pointer"><input type="checkbox" id="bf_compare"> 环比对比</label>
   </div>
-    <table id="t_bf"><thead></thead><tbody></tbody><tfoot></tfoot></table>
+    <div class="table-frame"><table id="t_bf"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
   </section>
-  <section>
-    <h2>落地页消耗明细 <span class="hint">按 系列 × Final URL · 含 PMax 资产组</span></h2>
-    <div class="filterbar">
-      <span class="hint">启用资产组全展示，关闭仅显有消耗</span>
-      <select id="fu_site"></select>
-      <select id="fu_channel"></select>
-      <select id="fu_campaign"></select>
-    </div>
-    <div class="tscroll"><table id="t_url"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
-    <div class="more" id="url_more"></div>
-  </section>
+</div>
+<dialog id="landing-detail" aria-label="落地页详情"><div class="dialog-head"><h2>落地页详情</h2><form method="dialog"><button aria-label="关闭详情">关闭</button></form></div><div id="landing-detail-content"></div></dialog>
 </div>
 
 <div class="page" id="p_kw">
+<div class="filterbar keyword-tools">
+  <input type="search" id="keyword-search" placeholder="搜索关键词或搜索词" aria-label="搜索词条">
+  <select id="keyword-campaign" aria-label="广告系列"><option value="">全部系列</option></select>
+  <select id="keyword-group" aria-label="广告组"><option value="">全部广告组</option></select>
+  <select id="keyword-mode" aria-label="快捷筛选"><option value="">全部表现</option><option value="zero">有消耗、无转化</option><option value="top">消耗最高 20 条</option></select>
+  <button id="keyword-copy">复制筛选结果</button><span id="keyword-result-count" role="status"></span><span id="keyword-copy-status" role="status"></span>
+</div>
+<div class="section-tabs" id="keyword-tabs" role="group" aria-label="模块视图"><button data-pane="keyword-planned" aria-pressed="true">投放关键词</button><button data-pane="keyword-actual" aria-pressed="false">实际搜索词</button></div>
+<div id="keyword-planned">
   <section>
     <h2>关键词消耗 <span class="hint">仅 Search 系列账户 · 按关键词</span></h2>
-    <table id="t_kw"><thead><tr><th>关键词</th><th>匹配</th><th>广告组</th><th class="num">消耗</th><th class="num">展示</th><th class="num">点击</th><th class="num">CTR</th><th class="num">CPC</th><th class="num">转化</th><th class="num">CPA</th></tr></thead><tbody></tbody></table>
+    <div class="table-frame"><table id="t_kw"><thead><tr><th>关键词</th><th>匹配</th><th>广告组</th><th class="num">消耗</th><th class="num">展示</th><th class="num">点击</th><th class="num">CTR</th><th class="num">CPC</th><th class="num">转化</th><th class="num">CPA</th></tr></thead><tbody></tbody></table></div>
     <div class="more" id="kw_more"></div>
   </section>
+</div>
+<div id="keyword-actual" hidden>
   <section>
     <h2>搜索词报告 <span class="hint">实际触发的搜索词 · 每天 Top 500</span></h2>
-    <table id="t_st"><thead><tr><th>搜索词</th><th>广告组</th><th>系列</th><th class="num">消耗</th><th class="num">展示</th><th class="num">点击</th><th class="num">CTR</th><th class="num">CPC</th><th class="num">转化</th></tr></thead><tbody></tbody></table>
+    <div class="table-frame"><table id="t_st"><thead><tr><th>搜索词</th><th>广告组</th><th>系列</th><th class="num">消耗</th><th class="num">展示</th><th class="num">点击</th><th class="num">CTR</th><th class="num">CPC</th><th class="num">转化</th></tr></thead><tbody></tbody></table></div>
     <div class="more" id="st_more"></div>
   </section>
+</div>
+
 </div>
 </main>
 
@@ -504,21 +764,117 @@ const $$ = s => document.querySelectorAll(s);
 const fmt = n => n==null?"-":Number(n).toLocaleString("en-US",{maximumFractionDigits:2});
 const usd = n => n==null?"-":"$"+Number(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 
-// 侧边导航
-document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>{
-  document.querySelectorAll("#nav button").forEach(x=>x.classList.remove("on"));
-  b.classList.add("on");
-  document.querySelectorAll(".page").forEach(p=>p.classList.remove("on"));
-  document.getElementById(b.dataset.p).classList.add("on");
+// Sidebar, mobile navigation, and section indicators.
+const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
+const mobileLayout=matchMedia("(max-width:860px)");
+const sidebar=$("#sidebar"), nav=$("#nav"), navToggle=$("#mobile-nav-toggle"), navCollapse=$("#nav-collapse");
+let activePage="p_account";
+let desktopCompact=false;
+nav.querySelector(".on").setAttribute("aria-current","page");
+
+function positionNavIndicator(){
+  const current=nav.querySelector(".on");
+  if(!current.offsetHeight) return;
+  const indicator=nav.querySelector(".nav-indicator");
+  indicator.style.transform="translateY("+current.offsetTop+"px)";
+  nav.classList.add("has-indicator");
+}
+function setSidebarOpen(open,restoreFocus=false){
+  sidebar.classList.toggle("is-open",open);
+  sidebar.inert=mobileLayout.matches&&!open;
+  $("main").inert=mobileLayout.matches&&open;
+  $("#nav-scrim").hidden=!open;
+  navToggle.setAttribute("aria-expanded",String(open));
+  if(open) nav.querySelector(".on").focus();
+  else if(restoreFocus) navToggle.focus();
+}
+function updateSidebarLayout(){
+  sidebar.classList.toggle("is-compact",desktopCompact&&!mobileLayout.matches);
+  const label=desktopCompact?"展开侧栏":"收窄侧栏";
+  navCollapse.setAttribute("aria-expanded",String(!desktopCompact));
+  navCollapse.setAttribute("aria-label",label);
+  navCollapse.title=label;
+  positionNavIndicator();
+}
+navCollapse.onclick=()=>{desktopCompact=!desktopCompact;updateSidebarLayout();};
+navToggle.onclick=()=>setSidebarOpen(!sidebar.classList.contains("is-open"));
+$("#nav-scrim").onclick=()=>setSidebarOpen(false,true);
+document.addEventListener("keydown",event=>{
+  if(!sidebar.classList.contains("is-open")) return;
+  if(event.key==="Escape") setSidebarOpen(false,true);
+  if(event.key!=="Tab") return;
+  const buttons=[...nav.querySelectorAll("button[data-p]")];
+  const first=buttons[0], last=buttons.at(-1);
+  if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+  else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
 });
+mobileLayout.addEventListener("change",()=>{
+  setSidebarOpen(false);
+  updateSidebarLayout();
+});
+new ResizeObserver(positionNavIndicator).observe(nav);
+setSidebarOpen(false);
+
+nav.querySelectorAll("button[data-p]").forEach(button=>button.onclick=()=>{
+  const newPage=button.dataset.p;
+  const wasOpen=sidebar.classList.contains("is-open");
+  if(newPage===activePage){
+    if(wasOpen) setSidebarOpen(false,true);
+    return;
+  }
+  nav.querySelectorAll("button[data-p]").forEach(item=>{
+    item.classList.toggle("on",item===button);
+    if(item===button) item.setAttribute("aria-current","page");
+    else item.removeAttribute("aria-current");
+  });
+  activePage=newPage;
+  document.querySelectorAll(".page").forEach(page=>page.classList.toggle("on",page.id===activePage));
+  const title=button.querySelector(".nav-label").textContent;
+  $("#page-title").textContent=title;
+  $("#mobile-nav-label").textContent=title;
+  $("#global-filters").hidden=["p_product","p_shopify"].includes(activePage);
+  if(wasOpen) setSidebarOpen(false,true);
+  window.scrollTo(0,0);
+  positionNavIndicator();
+  loadActivePage();
+});
+
+const sectionResizeObserver=new ResizeObserver(entries=>entries.forEach(({target})=>positionSectionIndicator(target)));
+function positionSectionIndicator(group){
+  const selected=group.querySelector("[aria-pressed=true]"), indicator=group.querySelector(".tabs-indicator");
+  if(!selected.offsetWidth) return;
+  indicator.style.width=selected.offsetWidth+"px";
+  indicator.style.transform="translate("+selected.offsetLeft+"px,"+(selected.offsetTop+selected.offsetHeight-2)+"px)";
+  group.classList.add("has-indicator");
+}
+document.querySelectorAll(".section-tabs").forEach(group=>{
+  const indicator=document.createElement("span");
+  indicator.className="tabs-indicator";
+  indicator.setAttribute("aria-hidden","true");
+  group.append(indicator);
+  sectionResizeObserver.observe(group);
+  group.addEventListener("click",event=>{
+    const button=event.target.closest("button[data-pane]");
+    if(!button||button.getAttribute("aria-pressed")==="true") return;
+    group.querySelectorAll("button[data-pane]").forEach(tab=>{
+      tab.setAttribute("aria-pressed",String(tab===button));
+      document.getElementById(tab.dataset.pane).hidden=tab!==button;
+    });
+    positionSectionIndicator(group);
+    group.dispatchEvent(new Event("panechange"));
+  });
+});
+function loadActivePage(){
+  load().catch(error=>{console.error("页面数据加载失败",error);});
+}
 
 // 日期用本地(北京)时区，避免 toISOString 的 UTC 偏移
 function ymd(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
 let curAccount = "all";
 let accountsMeta = {};          // 账户 id -> 名称，用于判断当前站点
 function curSite(){
-  if(curAccount==="all") return "ALL";
-  const n = accountsMeta[curAccount] || "";
+  if(appliedAccount==="all") return "ALL";
+  const n = accountsMeta[appliedAccount] || "";
   if(n.includes("全球")) return "GLOBAL";
   if(n.includes("德国")) return "DE";
   if(n.includes("英国")) return "UK";
@@ -527,6 +883,8 @@ function curSite(){
   return "GLOBAL";
 }
 let range = {start:"", end:""};
+let appliedRange, appliedAccount = "all";
+const displayedScopes=new Map();
 
 function setRange(v){
   const today = new Date();
@@ -546,26 +904,37 @@ function syncRangeBtn(v){
   document.querySelectorAll("#range button").forEach(b=>b.classList.toggle("on", b.dataset.v===v));
 }
 setRange("7");
+appliedRange={...range};
 $("#start").value = range.start; $("#end").value = range.end;
 // 筛选变更后只标记待查询，不立即加载；点"查询"按钮才应用（不消耗 API）
 function markDirty(){
   const q=$("#query");
   q.classList.remove("done"); q.classList.add("pending");
-  q.textContent="🔍 查询（有更新）";
+  q.textContent="查询（有更新）";
 }
 $("#query").onclick = async ()=>{
   const q=$("#query");
   if(q.classList.contains("loading")) return;   // 防重复点击
+  if(!range.start || !range.end || range.start>range.end){
+    $("#applied-range").textContent="请选择有效的开始日期和结束日期。";
+    return;
+  }
   q.classList.remove("pending","done"); q.classList.add("loading");
-  q.disabled=true; q.textContent="⏳ 查询中…";
+  q.disabled=true; q.textContent="查询中…";
   try{
-    await load();
-    q.classList.remove("loading"); q.classList.add("done");
-    q.textContent="✓ 已查询";
-    setTimeout(()=>{ if(!q.classList.contains("pending")){ q.classList.remove("done"); q.textContent="🔍 查询"; } }, 2000);
+    appliedRange={...range};
+    appliedAccount=curAccount;
+    await load(true);
+    q.classList.remove("loading");
+    if(q.classList.contains("pending")){
+      q.textContent="查询（有更新）";
+    }else{
+      q.classList.add("done");q.textContent="✓ 已查询";
+      setTimeout(()=>{if(q.classList.contains("done")){q.classList.remove("done");q.textContent="查询";}},2000);
+    }
   }catch(e){
     q.classList.remove("loading"); q.classList.add("pending");
-    q.textContent="🔍 查询（失败，重试）";
+    q.textContent="查询（失败，重试）";
     console.error("查询失败",e);
   }finally{ q.disabled=false; }
 };
@@ -602,44 +971,131 @@ fetch("/api/meta").then(r=>r.json()).then(d=>{
   });
   sorted.forEach(a=>mk(a.id, a.name));
   mk("all","全部站点");
+  showAppliedRange();
 });
 
-const qs = m => `/api/data?module=${m}&account=${curAccount}&start=${range.start}&end=${range.end}`;
+function dataUrl(module, account=appliedAccount, dates=appliedRange){
+  const params=new URLSearchParams({module,account,...dates});
+  if(module==="keyword"||module==="search_term") params.set("breakdown","ad_group");
+  return "/api/data?"+params;
+}
+const qs = m => dataUrl(m);
+function showAppliedRange(){
+  const scope=displayedScopes.get(activePage);
+  const dates=scope?.range||appliedRange, id=scope?.account||appliedAccount;
+  const site=accountsMeta[id]||"全部站点";
+  $("#applied-range").textContent=site+" · "+dates.start+" 至 "+dates.end;
+}
 
 function kpiCard(l,v,s){return `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s||""}</div></div>`}
 
-function renderKpis(k){
-  $("#kpis").innerHTML =
-    kpiCard("总消耗", usd(k.cost), "USD") +
-    kpiCard("点击", fmt(k.clicks), `CTR ${k.ctr}% · CPC ${usd(k.cpc)}`) +
-    kpiCard("展示", fmt(k.impressions)) +
-    kpiCard("转化", fmt(k.conversions), `CPA ${usd(k.cpa)}`) +
-    kpiCard("转化价值", usd(k.conv_value)) +
-    kpiCard("ROAS", k.roas==0?"-":k.roas.toFixed(2), k.roas>=1?'<span class="pos">达标（转化价值÷消耗）</span>':'<span class="neg">待优化（转化价值÷消耗）</span>');
+const metricFormats={
+  money:usd,
+  count:fmt,
+  ratio:value=>value.toFixed(2)+"×",
+  percent:value=>fmt(value)+"%"
+};
+function metricValue(id,value,unit){
+  const valid=Number.isFinite(value);
+  const text=valid?metricFormats[unit](value):"—";
+  return '<span class="metric-value" data-metric="'+esc(id)+'" data-unit="'+unit+'" data-value="'+(valid?value:"")+'" data-shown="'+(valid?value:"")+'">'+
+    '<span class="metric-digits" aria-hidden="true">'+text+'</span><span class="sr-text">'+text+'</span></span>';
+}
+function metricCard(id,label,value,unit,note){
+  return kpiCard(label,metricValue(id,value,unit)+'<span class="metric-delta"></span>',note);
+}
+function adsScope(...localFilters){
+  return JSON.stringify([appliedAccount,appliedRange.start,appliedRange.end,...localFilters]);
+}
+function showMetricFrame(element,value){
+  element.dataset.shown=value;
+  element.querySelector(".metric-digits").textContent=metricFormats[element.dataset.unit](value);
+}
+function renderWithMetrics(container,html,scope){
+  const compatible=scope===container.dataset.metricScope;
+  const previous=new Map(compatible?[...container.querySelectorAll("[data-metric]")].map(node=>[node.dataset.metric,node]):[]);
+  container.innerHTML=html;
+  container.dataset.metricScope=scope;
+  container.querySelectorAll("[data-metric]").forEach(element=>{
+    const before=previous.get(element.dataset.metric);
+    if(!before||before.dataset.value===""||element.dataset.value===""||element.dataset.unit!==before.dataset.unit) return;
+    const target=Number(element.dataset.value), oldValue=Number(before.dataset.value);
+    const unit=element.dataset.unit, format=metricFormats[unit];
+    const change=target-oldValue, start=Number(before.dataset.shown);
+    if(format(target)!==format(oldValue)){
+      const delta=element.parentElement.querySelector(".metric-delta");
+      if(delta){
+        const magnitude=unit==="percent"?fmt(Math.abs(change))+" 个百分点":format(Math.abs(change));
+        delta.textContent=(change>0?"↑ ":"↓ ")+magnitude;
+        delta.setAttribute("aria-label",(change>0?"较上次增加 ":"较上次减少 ")+magnitude);
+      }
+    }
+    if(reducedMotion.matches||!document.contains(element)||format(start)===format(target)) return;
+    showMetricFrame(element,start);
+    let startedAt;
+    function step(timestamp){
+      if(!element.isConnected) return;
+      startedAt??=timestamp;
+      const progress=reducedMotion.matches?1:Math.min(1,(timestamp-startedAt)/300);
+      showMetricFrame(element,progress===1?target:start+(target-start)*(1-(1-progress)**3));
+      if(progress<1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  });
 }
 
+function renderKpis(k){
+  renderWithMetrics($("#kpis"),
+    metricCard("cost","广告消耗",k.cost,"money","USD")+
+    metricCard("value","广告转化价值",k.conv_value,"money","USD")+
+    metricCard("conversions","转化",k.conversions,"count","CPA "+(k.conversions?usd(k.cpa):"—"))+
+    metricCard("roas","ROAS",k.cost?k.roas:null,"ratio","转化价值 ÷ 消耗"),
+    adsScope());
+}
+
+const budgetProgress=new Map();
+let budgetDate="";
+function animateSize(element,property,from,to,duration=280){
+  if(!element||reducedMotion.matches||from==null||to==null||from===to) return;
+  element.animate([{[property]:from+"%"},{[property]:to+"%"}],{duration,easing:"cubic-bezier(.22,.68,.3,1)"});
+}
 function renderBudget(bd){
-  const tp = bd.time_progress || 0;
-  const sel = curAccount;
-  const bar = (p, danger) => {
-    const w = Math.min(p*100,100);
-    return `<span class="pwrap"><span class="pbar"><i style="width:${w}%;background:${danger?'#A32D2D':'#0F6E56'}"></i></span><b>${(p*100).toFixed(1)}%</b></span>`;
+  const elapsed=bd.time_progress||0;
+  const container=$("#budget-list");
+  const sameDay=bd.date===budgetDate;
+  const previousClock=sameDay?budgetProgress.get("clock"):null;
+  if(!sameDay) budgetProgress.clear();
+  budgetDate=bd.date;
+  const percent=value=>(value*100).toFixed(1)+"%";
+  $("#budget-time").textContent="北京时间 · 已过 "+percent(elapsed);
+  const meter=(progress)=>{
+    if(progress==null) return "";
+    const state=progress>=1?"over":progress>elapsed?"ahead":"normal";
+    return '<div class="budget-track" data-state="'+state+'"><i class="fill" style="width:'+Math.min(progress*100,100)+'%"></i>'+
+      '<i class="clock" title="北京时间进度" style="left:'+Math.min(elapsed*100,100)+'%"></i></div>';
   };
-  const rows = bd.records.map(r=>{
-    const sp = r.spend_progress;
-    const over = sp!=null && sp>tp; // 消耗进度超过时间进度 = 超耗风险
-    const hl = sel===r.account_id ? ' style="background:#eef4fb;font-weight:600"' : "";
-    return `<tr${hl}><td>${r.account_name}</td>
-      <td class="num">${usd(r.budget)}</td>
-      <td class="num">${usd(r.cost_today)}</td>
-      <td class="num">${sp==null?"-":bar(sp,over)}</td>
-      <td class="num">${bar(tp,false)}</td>
-      <td>${sp==null?'<span style="color:var(--tx2)">无预算数据</span>':(over?'<span style="color:var(--warn)">超前消耗</span>':'<span style="color:var(--ok)">正常</span>')}</td></tr>`;
+  const rows=bd.records.map(r=>{
+    const progress=r.spend_progress;
+    const state=progress==null?"无预算":progress>=1?"达到今日预算":progress>elapsed?"快于时间进度":"按计划";
+    const selected=appliedAccount===r.account_id?" is-current":"";
+    return '<div class="budget-row'+selected+'" data-budget-account="'+esc(r.account_id)+'"><div class="budget-caption"><strong>'+esc(r.account_name)+'</strong>'+
+      '<span>'+usd(r.cost_today)+' / '+usd(r.budget)+' · '+(progress==null?state:percent(progress)+' · '+state)+'</span></div>'+meter(progress)+'</div>';
   }).join("");
-  const totB = bd.records.reduce((s,r)=>s+(r.budget||0),0);
-  const totC = bd.records.reduce((s,r)=>s+(r.cost_today||0),0);
-  $("#t_budget tbody").innerHTML = rows +
-    `<tr style="font-weight:600;border-top:2px solid var(--bd)"><td>合计</td><td class="num">${usd(totB)}</td><td class="num">${usd(totC)}</td><td class="num">${bar(totB?totC/totB:0, totB&&totC/totB>tp)}</td><td class="num">${bar(tp,false)}</td><td></td></tr>`;
+  const totalBudget=bd.records.reduce((sum,r)=>sum+(r.budget||0),0);
+  const totalCost=bd.records.reduce((sum,r)=>sum+(r.cost_today||0),0);
+  container.innerHTML=rows
+    ?rows+'<div class="budget-caption budget-summary"><strong>全部账户合计</strong><span>'+usd(totalCost)+' / '+usd(totalBudget)+'</span></div>'
+    :'<p class="hint">暂无预算数据</p>';
+  const budgetRows=[...container.querySelectorAll("[data-budget-account]")];
+  budgetRows.forEach((row,index)=>{
+    const account=row.dataset.budgetAccount;
+    const progress=bd.records[index].spend_progress;
+    const fill=progress==null?null:Math.min(progress*100,100);
+    animateSize(row.querySelector(".fill"),"width",budgetProgress.get(account),fill);
+    animateSize(row.querySelector(".clock"),"left",previousClock,Math.min(elapsed*100,100));
+    if(fill==null) budgetProgress.delete(account); else budgetProgress.set(account,fill);
+  });
+  budgetProgress.set("clock",Math.min(elapsed*100,100));
 }
 
 let lastBC = [];
@@ -757,6 +1213,51 @@ $("#gb_filter").addEventListener("change", renderGlobalBudget);
 
 let geoRows = [], geoPrevRows = [], geoSort = {key:"cost", dir:-1};
 let geoRegion = "all", geoGoal = "all", geoPage = 1, geoCompare = false;
+let geoCountry="";
+$("#geo-metric").onchange=renderGeo;
+$("#geo-clear-country").onclick=()=>{geoCountry="";geoPage=1;renderGeo();};
+$("#geo-rank").onclick=event=>{
+  const button=event.target.closest("[data-country]");
+  if(!button) return;
+  geoCountry=geoCountry===button.dataset.country?"":button.dataset.country;
+  geoPage=1;
+  renderGeo();
+};
+const rankUpdates=new WeakMap();
+function renderRank(container,rankings,format,active="",holdOrder=false){
+  const existing=new Map([...container.children].map(row=>[row.dataset.rankName,row]));
+  const byName=new Map(rankings.map(row=>[row.name,row]));
+  const keepOrder=holdOrder&&(container.matches(":hover")||container.contains(document.activeElement));
+  if(holdOrder&&!rankUpdates.has(container)){
+    container.addEventListener("pointerleave",()=>rankUpdates.get(container)?.());
+    container.addEventListener("focusout",()=>queueMicrotask(()=>rankUpdates.get(container)?.()));
+  }
+  if(holdOrder) rankUpdates.set(container,()=>renderRank(container,rankings,format,active,holdOrder));
+  const max=Math.max(1,...rankings.map(row=>row.value));
+  const ordered=keepOrder&&existing.size
+    ?[...existing.keys()].map(name=>byName.get(name)).filter(Boolean).concat(rankings.filter(row=>!existing.has(row.name)))
+    :rankings;
+  ordered.forEach((row,index)=>{
+    let element=existing.get(row.name);
+    if(!element){
+      element=document.createElement(row.interactive?"button":"div");
+      element.className="rank-row";
+      element.dataset.rankName=row.name;
+      element.innerHTML='<span></span><span class="rank-track"><i></i></span><strong></strong>';
+      element.firstChild.textContent=row.name;
+      if(row.interactive){element.type="button";element.dataset.country=row.name;}
+    }
+    if(row.interactive) element.setAttribute("aria-pressed",String(active===row.name));
+    const fill=element.querySelector("i"), width=Math.max(0,row.value/max*100);
+    fill.style.width=width+"%";
+    element.lastChild.textContent=format(row.value);
+    if(container.children[index]!==element) container.insertBefore(element,container.children[index]||null);
+    if(!existing.has(row.name)) animateSize(fill,"width",0,width,230);
+    existing.delete(row.name);
+  });
+  existing.forEach(element=>element.remove());
+}
+
 const GOAL_LABEL = {all:"全部广告", conv:"转化广告", traffic:"流量广告"};
 const GEO_PAGE_SIZE = 10;
 const REGION_ORDER = ["北美洲","拉丁美洲及加勒比","欧洲","撒哈拉以南非洲","亚太地区","中东及北非","其他"];
@@ -785,11 +1286,19 @@ function renderGeo(){
   $("#geo_region").innerHTML = `<option value="all">全部地区</option>` +
     present.map(x=>`<option${x===geoRegion?" selected":""}>${x}</option>`).join("");
 
-  const geoFiltered = geoRegion==="all"? goalRows : goalRows.filter(r=>r.region===geoRegion);
+  const regionRows=geoRegion==="all"?goalRows:goalRows.filter(r=>r.region===geoRegion);
+  const metric=$("#geo-metric").value;
+  const format=metric==="cost"?usd:metric==="roas"?value=>fmt(value)+"×":fmt;
+  const top=regionRows.filter(row=>metric!=="roas"||row.cost>0)
+    .map(row=>({name:row.country,value:row[metric]||0,interactive:true}))
+    .sort((a,b)=>b.value-a.value).slice(0,10);
+  renderRank($("#geo-rank"),top,format,geoCountry);
+  $("#geo-country-filter").hidden=!geoCountry;
+  const geoFiltered=geoCountry?regionRows.filter(row=>row.country===geoCountry):regionRows;
 
   if(geoCompare){
     // ===== 环比对比模式：本期(所选区间) vs 上期(往前等长区间) =====
-    const prevMap = new Map(geoPrevRows.filter(r=>(r.goal||"all")===geoGoal).map(r=>[r.criterion_id, r]));
+    const prevMap = new Map(geoPrevRows.filter(r=>(r.goal||"all")===geoGoal&&(geoRegion==="all"||r.region===geoRegion)&&(!geoCountry||r.country===geoCountry)).map(r=>[r.criterion_id, r]));
     const curMap  = new Map(geoFiltered.map(r=>[r.criterion_id, r]));
     const ids = [...new Set([...curMap.keys(), ...prevMap.keys()])];
     let rows = ids.map(id=>{
@@ -883,13 +1392,13 @@ function renderGeo(){
 }
 $("#geo_region").addEventListener("change",()=>{geoRegion=$("#geo_region").value;geoPage=1;renderGeo()});
 $("#geo_goal").addEventListener("change",()=>{geoGoal=$("#geo_goal").value;geoRegion="all";geoPage=1;renderGeo()});
-$("#geo_compare").addEventListener("change",()=>{geoCompare=$("#geo_compare").checked;geoPage=1;load()});
+$("#geo_compare").addEventListener("change",()=>{geoCompare=$("#geo_compare").checked;geoPage=1;loadActivePage()});
 $("#geo_more").addEventListener("click",e=>{
   const b = e.target.closest(".pgbtn");
   if(!b || b.disabled) return;
   geoPage += b.dataset.p==="next"?1:-1;
   renderGeo();
-  $("#t_geo").scrollIntoView({block:"start",behavior:"smooth"});
+  $("#t_geo").closest(".table-frame").scrollIntoView({block:"start",behavior:"smooth"});
 });
 $("#t_geo thead").addEventListener("click", e=>{
   const th = e.target.closest("th");
@@ -899,34 +1408,101 @@ $("#t_geo thead").addEventListener("click", e=>{
   renderGeo();
 });
 
-function renderTrend(rows){
-  const w=1200,h=260,padL=10,padR=50,padB=34,top=44;
-  // 各指标独立刻度：消耗、转化价值、ROAS 分别归一化，保证三个趋势都明显
-  const maxC = Math.max(...rows.map(r=>r.cost),1);
-  const maxV = Math.max(...rows.map(r=>r.conv_value||0),1);
-  const maxR = Math.max(...rows.map(r=>r.roas||0),1);
-  const bw = rows.length? (w-padL-padR)/rows.length : (w-padL-padR);
-  let svg = `<line x1="0" y1="${top}" x2="${w-padR}" y2="${top}" stroke="#e3e6ea" stroke-width="1" stroke-dasharray="3 3"/>`
-          + `<text x="2" y="16" font-size="10" fill="#378ADD">■ 消耗峰值 $${fmt(maxC)}</text>`
-          + `<text x="228" y="16" font-size="10" fill="#0F6E56">■ 转化价值峰值 $${fmt(maxV)}</text>`
-          + `<text x="512" y="16" font-size="10" fill="#C8871A">— ROAS 峰值 ${maxR.toFixed(1)}</text>`;
-  const pts=[];
-  rows.forEach((r,i)=>{
-    const x0 = padL + i*bw;
-    const barW = Math.max(bw*0.3,2);
-    const ch = (r.cost/maxC)*(h-padB-top);
-    const vh = ((r.conv_value||0)/maxV)*(h-padB-top);
-    svg += `<rect x="${x0+bw*0.08}" y="${h-padB-ch}" width="${barW}" height="${Math.max(ch,0.5)}" rx="2" fill="#378ADD"><title>${r.date} 消耗: $${fmt(r.cost)}</title></rect>`;
-    svg += `<rect x="${x0+bw*0.08+barW+2}" y="${h-padB-vh}" width="${barW}" height="${Math.max(vh,0.5)}" rx="2" fill="#0F6E56"><title>${r.date} 转化价值: $${fmt(r.conv_value||0)}</title></rect>`;
-    const cx = x0 + bw*0.5, cy = h-padB-((r.roas||0)/maxR)*(h-padB-top);
-    pts.push([cx,cy]);
-    if(rows.length<=31 || i%Math.ceil(rows.length/15)===0)
-      svg += `<text x="${cx}" y="${h-padB+14}" font-size="10" fill="#6b7280" text-anchor="middle">${r.date.slice(5)}</text>`;
+const TREND_COLORS=["#2e67d9","#17826c","#ad681e"];
+function trendPlot(rows,series,options={}){
+  if(!rows.length) return '<p class="hint">所选范围暂无数据</p>';
+  const width=620, height=options.compact?86:182, left=64, right=12, top=14, bottom=24;
+  const base=height-bottom, space=(width-left-right)/rows.length;
+  const values=rows.flatMap(row=>series.map(item=>row[item.key])).filter(Number.isFinite);
+  if(!values.length) return '<p class="hint">所选范围暂无有效指标</p>';
+  const max=Math.max(1,...values), min=Math.min(0,...values);
+  const py=value=>base-(value-min)*(base-top)/(max-min);
+  const px=index=>left+(index+.5)*space;
+  const format=options.format||usd;
+  let shapes="";
+  const steps=options.compact?1:3;
+  for(let i=0;i<=steps;i++){
+    const value=min+(max-min)*i/steps, y=py(value);
+    shapes+='<line x1="'+left+'" x2="'+(width-right)+'" y1="'+y+'" y2="'+y+'" stroke="#e2eaf4"/>'+
+      '<text x="'+(left-7)+'" y="'+(y+4)+'" text-anchor="end" fill="#53667d" font-size="10">'+format(value)+'</text>';
+  }
+  series.forEach((item,index)=>{
+    const color=item.color||TREND_COLORS[index];
+    if(options.line){
+      let path="", previous=false;
+      rows.forEach((row,i)=>{
+        const value=row[item.key];
+        if(!Number.isFinite(value)){previous=false;return;}
+        path+=(previous?"L":"M")+px(i)+" "+py(value)+" ";
+        previous=true;
+        shapes+='<circle cx="'+px(i)+'" cy="'+py(value)+'" r="2.5" fill="'+color+'"><title>'+esc(row.label+" · "+item.label+" "+format(value))+'</title></circle>';
+      });
+      shapes+='<path d="'+path+'" fill="none" stroke="'+color+'" stroke-width="2" pointer-events="none"/>';
+    }else{
+      const barWidth=Math.min(26,space*.68/series.length);
+      rows.forEach((row,i)=>{
+        const value=row[item.key];
+        if(!Number.isFinite(value)||!value) return;
+        const x=px(i)+(index-series.length/2)*barWidth;
+        shapes+='<rect x="'+x+'" y="'+Math.min(py(value),py(0))+'" width="'+Math.max(.5,barWidth-1)+'" height="'+Math.abs(py(value)-py(0))+'" rx="2" fill="'+color+'"><title>'+esc(row.label+" · "+item.label+" "+format(value))+'</title></rect>';
+      });
+    }
   });
-  if(pts.length>1)
-    svg += `<polyline points="${pts.map(p=>p.join(",")).join(" ")}" fill="none" stroke="#E8A33D" stroke-width="2"/>`;
-  pts.forEach((p,i)=>{ svg += `<circle cx="${p[0]}" cy="${p[1]}" r="2.5" fill="#E8A33D"><title>${rows[i].date} ROAS: ${rows[i].roas||0}</title></circle>`;});
-  $("#chart").innerHTML = svg;
+  rows.forEach((row,i)=>{
+    if(i%Math.max(1,Math.ceil(rows.length/7))!==0) return;
+    shapes+='<text x="'+px(i)+'" y="'+(height-7)+'" text-anchor="middle" fill="#53667d" font-size="10">'+esc(row.label)+'</text>';
+  });
+  const legend=options.compact?"":'<div class="chart-legend">'+series.map((item,i)=>
+    '<span><i style="background:'+(item.color||TREND_COLORS[i])+'"></i>'+esc(item.label)+'</span>').join("")+'</div>';
+  if(options.sync){
+    shapes+='<line class="chart-guide" x1="0" x2="0" y1="'+top+'" y2="'+base+'" visibility="hidden"/>';
+  }
+  const config=options.sync?' data-sync-plot tabindex="0" data-plot-left="'+left+'" data-plot-spacing="'+space+'" aria-describedby="trend-instructions"':"";
+  return legend+'<svg class="trend-plot'+(options.appear?" appear":"")+'" role="img"'+config+' aria-label="'+esc(series.map(item=>item.label).join("、"))+'" viewBox="0 0 '+width+' '+height+'">'+shapes+'</svg>';
+}
+const accountTrend=$("#account-trend");
+let accountTrendDays=[], activeDay=-1;
+function highlightDay(index){
+  if(index===activeDay) return;
+  const row=accountTrendDays[index];
+  activeDay=row?index:-1;
+  const detail=$("#trend-detail");
+  if(!detail) return;
+  detail.hidden=!row;
+  if(row) detail.textContent=row.date+" · 消耗 "+usd(row.cost)+" · 转化价值 "+usd(row.conv_value)+" · ROAS "+(row.cost?metricFormats.ratio(row.roas):"—");
+  accountTrend.querySelectorAll("[data-sync-plot]").forEach(plot=>{
+    const guide=plot.querySelector(".chart-guide");
+    const x=Number(plot.dataset.plotLeft)+(index+.5)*Number(plot.dataset.plotSpacing);
+    guide.setAttribute("x1",x);
+    guide.setAttribute("x2",x);
+    guide.setAttribute("visibility",row?"visible":"hidden");
+  });
+}
+accountTrend.addEventListener("pointermove",event=>{
+  const plot=event.target.closest("[data-sync-plot]");
+  if(!plot) return;
+  const rect=plot.getBoundingClientRect();
+  if(!rect.width) return;
+  const x=(event.clientX-rect.left)*plot.viewBox.baseVal.width/rect.width;
+  highlightDay(Math.floor((x-Number(plot.dataset.plotLeft))/Number(plot.dataset.plotSpacing)));
+});
+accountTrend.addEventListener("pointerleave",()=>highlightDay(-1));
+accountTrend.addEventListener("focusout",event=>{if(!accountTrend.contains(event.relatedTarget)) highlightDay(-1);});
+accountTrend.addEventListener("keydown",event=>{
+  if(event.key!=="ArrowLeft"&&event.key!=="ArrowRight") return;
+  event.preventDefault();
+  const index=activeDay<0?0:activeDay+(event.key==="ArrowLeft"?-1:1);
+  highlightDay(Math.max(0,Math.min(accountTrendDays.length-1,index)));
+});
+function renderTrend(rows){
+  const days=rows.map(row=>({...row,label:row.date.slice(5),returnOnSpend:row.cost?row.roas:null}));
+  accountTrendDays=days;
+  activeDay=-1;
+  accountTrend.innerHTML=trendPlot(days,[{key:"cost",label:"消耗"},{key:"conv_value",label:"转化价值"}],{sync:true})+
+    (days.length?'<p class="chart-label">ROAS</p>'+trendPlot(days,[{key:"returnOnSpend",label:"ROAS",color:TREND_COLORS[2]}],
+      {line:true,compact:true,sync:true,format:value=>fmt(value)+"×"})+
+      '<p id="trend-instructions" class="sr-text">悬停日期或使用左右方向键查看当天指标</p>'+
+      '<output id="trend-detail" class="trend-detail" hidden></output>':"");
 }
 
 function fillTable(sel, rows, rowFn, cap, moreSel){
@@ -1102,14 +1678,14 @@ function renderKL(){
   // KPI（跟随筛选）
   const act=rows.filter(r=>r.cost>0).length;
   const cov = site==="ALL" ? klData.coverage : ((klData.coverage_by_site||{})[site] || klData.coverage);
-  $("#kl_kpis").innerHTML =
-    kpiCard("重点链接消耗", usd(T.cost), `${rows.length} 条清单 · ${act} 条有消耗`) +
-    kpiCard("点击", fmt(T.clicks), `CPC ${T.clicks?usd(T.cost/T.clicks):"—"}`) +
-    kpiCard("转化", fmt(T.conv), `CPA ${T.conv?usd(T.cost/T.conv):"—"}`) +
-    kpiCard("转化价值", usd(T.value), "Google Ads 归因口径") +
-    kpiCard("ROAS", T.cost?(T.value/T.cost).toFixed(2):"—", "转化价值 ÷ 消耗") +
-    kpiCard("清单覆盖率", cov.pct==null?"—":cov.pct+"%",
-            `清单整体 ÷ 账户消耗 ${usd(cov.denominator)}`);
+  renderWithMetrics($("#kl_kpis"),
+    metricCard("cost","重点链接消耗",T.cost,"money",rows.length+" 条清单 · "+act+" 条有消耗")+
+    metricCard("clicks","点击",T.clicks,"count","CPC "+(T.clicks?usd(T.cost/T.clicks):"—"))+
+    metricCard("conv","转化",T.conv,"count","CPA "+(T.conv?usd(T.cost/T.conv):"—"))+
+    metricCard("value","转化价值",T.value,"money","Google Ads 归因口径")+
+    metricCard("roas","ROAS",T.cost?T.value/T.cost:null,"ratio","转化价值 ÷ 消耗")+
+    metricCard("coverage","清单覆盖率",cov.pct,"percent","清单整体 ÷ 账户消耗 "+usd(cov.denominator)),
+    adsScope(site,klCat,klMarket));
 
   const siteName = SITE_CN[site] || site;
   $("#kl_hint").textContent = site==="GLOBAL"
@@ -1185,7 +1761,7 @@ $("#t_bf thead").addEventListener("click", e=>{
   else { bfSort.key=th.dataset.k; bfSort.dir=-1; }
   renderBF();
 });
-$("#bf_compare").addEventListener("change",()=>{bfCompare=$("#bf_compare").checked;bfSort={key:"cost",dir:-1};load()});
+$("#bf_compare").addEventListener("change",()=>{bfCompare=$("#bf_compare").checked;bfSort={key:"cost",dir:-1};loadActivePage()});
 
 let uRows = [];
 
@@ -1224,10 +1800,11 @@ function fuSumRow(label, s){
 
 function renderFU(){
   const fs = $("#fu_site").value, fc = $("#fu_channel").value, fp = $("#fu_campaign").value;
+  const search=$("#landing-search").value.trim().toLocaleLowerCase();
   const rows = uRows.filter(r=>
     (fs==="all"||r.site===fs) &&
     (fc==="all"||(CHN[r.channel]||r.channel)===fc) &&
-    (fp==="all"||(r.campaign_name||"")===fp));
+    (fp==="all"||(r.campaign_name||"")===fp)&&(!search||(r.final_url+" "+landingName(r.final_url)).toLocaleLowerCase().includes(search)));
   const KEYS = ["site","final_url","campaign_name","channel","cost","clicks","cpc","conversions","cpa"];
   if(!KEYS.includes(fuSort.key)) fuSort = {key:"cost", dir:-1};
   rows.sort((a,b)=>{
@@ -1247,11 +1824,14 @@ function renderFU(){
   });
 
   $("#t_url tbody").innerHTML = pageRows.length? pageRows.map(r=>{
-    const noUrl = !r.final_url || r.final_url === "(无 URL)";
-    const short = noUrl ? "(无 URL)" : r.final_url.replace(/^https?:\/\/(www\.)?/,"");
-    const a = noUrl ? "<span style='color:var(--tx2)'>(无 URL)</span>" : `<a href="${r.final_url}" target="_blank" title="${r.final_url}">${short}</a>`;
-    return `<tr><td>${r.site||"未知"}</td><td class="url">${a}</td><td>${r.campaign_name}</td><td>${CHN[r.channel]||r.channel}</td><td class="num">${usd(r.cost)}</td><td class="num">${fmt(r.clicks)}</td><td class="num">${usd(r.cpc)}</td><td class="num">${fmt(r.conversions)}</td><td class="num">${usd(r.cpa)}</td></tr>`}).join("")
-    : `<tr><td colspan="9" style="color:var(--tx2)">暂无数据</td></tr>`;
+    const url=httpUrl(r.final_url);
+    const name=landingName(r.final_url);
+    const label=url?(name||url.hostname):"无 URL";
+    const path=url?(name?url.hostname+" ":"")+decodePath(url.pathname):"";
+    const link=url?'<div class="link-identity"><strong>'+esc(label)+'</strong><small>'+esc(path)+'</small><button data-landing="'+esc(url.href)+'">关联系列</button></div>':esc(label);
+    return '<tr><td>'+esc(r.site||"未知")+'</td><td class="url">'+link+'</td><td>'+esc(r.campaign_name)+'</td><td>'+esc(CHN[r.channel]||r.channel)+'</td>'+
+      [usd(r.cost),fmt(r.clicks),usd(r.cpc),fmt(r.conversions),usd(r.cpa)].map(value=>'<td class="num">'+value+'</td>').join("")+'</tr>';
+  }).join(""):'<tr><td colspan="9">暂无数据</td></tr>';
 
   const pg = fuAgg(pageRows), all = fuAgg(rows);
   $("#t_url tfoot").innerHTML =
@@ -1264,6 +1844,43 @@ function renderFU(){
     `<button class="pgbtn" data-p="next"${fuPage>=totalPages?" disabled":""}>下一页 ›</button>` : "";
 }
 
+let landingNames=new Map();
+function landingKey(raw){
+  const url=httpUrl(raw);
+  return url?(url.hostname.replace(/^www\./,"")+url.pathname.replace(/\/$/,"")).toLocaleLowerCase():"";
+}
+function landingName(raw){return landingNames.get(landingKey(raw))||"";}
+function httpUrl(raw){
+  try{
+    const url=new URL(raw);
+    return ["https:","http:"].includes(url.protocol)?url:null;
+  }catch{return null;}
+}
+function decodePath(path){
+  try{return decodeURIComponent(path);}catch{return path;}
+}
+$("#landing-search").oninput=()=>{fuPage=1;renderFU();};
+$("#t_url").addEventListener("click",event=>{
+  const button=event.target.closest("[data-landing]");
+  if(!button) return;
+  const url=button.dataset.landing;
+  const rows=uRows.filter(row=>httpUrl(row.final_url)?.href===url);
+  $("#landing-detail-content").innerHTML='<p class="link-identity">'+esc(url)+'</p><div class="mini-tools"><a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">打开原链接</a><button id="landing-copy">复制链接</button></div>'+
+    '<div class="table-frame"><table><thead><tr><th>广告系列</th><th>来源</th><th class="num">消耗</th></tr></thead><tbody>'+
+    rows.map(row=>'<tr><td>'+esc(row.campaign_name)+'</td><td>'+esc(CHN[row.channel]||row.channel)+
+      (row.asset_groups?.length?'<small class="asset-names">'+row.asset_groups.map(esc).join("、")+'</small>':"")+
+      '</td><td class="num">'+usd(row.cost)+'</td></tr>').join("")+'</tbody></table></div>';
+  $("#landing-copy").onclick=async event=>{
+    const button=event.currentTarget;
+    try{
+      await navigator.clipboard.writeText(url);
+      button.textContent="已复制";
+      button.animate([{background:"#e5f4ed"},{background:"white"}],{duration:reducedMotion.matches?0:260});
+    }
+    catch{button.textContent="复制失败，请手动选择链接";}
+  };
+  $("#landing-detail").showModal();
+});
 $("#fu_site").addEventListener("change", ()=>{ renderFUOptions(); fuPage=1; renderFU(); });
 $("#fu_channel").addEventListener("change", ()=>{ renderFUOptions(); fuPage=1; renderFU(); });
 $("#fu_campaign").addEventListener("change", ()=>{ fuPage=1; renderFU(); });
@@ -1301,14 +1918,21 @@ function initCampFilters(){
     return order.indexOf(a)-order.indexOf(b);
   });
   const cs=$("#c_site");
-  if(cs.options.length<=1) sites.forEach(s=>cs.add(new Option(s,s)));
+  cs.replaceChildren(new Option("全部站点","all"),...sites.map(site=>new Option(site,site)));
+  campSite=sites.includes(campSite)?campSite:"all";
+  cs.value=campSite;
   const chs=[...new Set(campData.records.map(r=>r.channel))];
   const cc=$("#c_channel");
-  if(cc.options.length<=1) chs.forEach(c=>cc.add(new Option(CHN[c]||c,c)));
+  cc.replaceChildren(new Option("全部类型","all"),...chs.map(channel=>new Option(CHN[channel]||channel,channel)));
+  campChannel=chs.includes(campChannel)?campChannel:"all";
+  cc.value=campChannel;
 }
 
 function campFiltered(){
+  const search=$("#campaign-search").value.trim().toLocaleLowerCase();
   let rows=campData.records.filter(r=>{
+    if(campQuadrant&&quadrantFor(r)!==campQuadrant) return false;
+    if(search&&!r.campaign_name.toLocaleLowerCase().includes(search)) return false;
     if(campSite!=="all"&&r.account_name!==campSite) return false;
     if(campChannel!=="all"&&r.channel!==campChannel) return false;
     if(campGoal!=="all"&&goalOf(r.campaign_name)!==campGoal) return false;
@@ -1324,6 +1948,12 @@ function campFiltered(){
   return rows;
 }
 
+$("#campaign-columns").onchange=event=>$("#campaign-table").classList.toggle("extra-columns",event.target.checked);
+$("#campaign-search").oninput=()=>{
+  if(!campData) return;
+  campPage=1;
+  renderCampTable();
+};
 function chgCell(r){
   if(r.change_pct==null) return '<span class="chg flat">新</span>';
   const v=r.change_pct, cls=v>0?"up":(v<0?"dn":"flat");
@@ -1341,12 +1971,13 @@ function renderCampKpis(rows){
   const val=rows.reduce((s,r)=>s+r.conv_value,0);
   const active=rows.filter(r=>r.cost>0).length;
   const avgRoas=total?val/total:0;
-  $("#c_kpis").innerHTML=
-    kpiCard("广告系列", fmt(rows.length)+" 个", `启用 ${rows.filter(r=>r.enabled).length} · 有消耗 ${active}`)+
-    kpiCard("区间总消耗", usd(total), `${campData.days} 天累计`)+
-    kpiCard("转化", fmt(conv), `CPA ${conv?usd(total/conv):"-"}`)+
-    kpiCard("转化价值", usd(val))+
-    kpiCard("ROAS", avgRoas.toFixed(2), avgRoas>=1?'<span class="pos">达标</span>':'<span class="neg">待优化</span>');
+  renderWithMetrics($("#c_kpis"),
+    metricCard("campaigns","广告系列",rows.length,"count","启用 "+rows.filter(r=>r.enabled).length+" · 有消耗 "+active)+
+    metricCard("cost","区间总消耗",total,"money",campData.days+" 天累计")+
+    metricCard("conv","转化",conv,"count","CPA "+(conv?usd(total/conv):"—"))+
+    metricCard("value","转化价值",val,"money")+
+    metricCard("roas","ROAS",total?avgRoas:null,"ratio","转化价值 ÷ 消耗"),
+    adsScope(campSite,campChannel,campGoal,campStatus,$("#campaign-search").value,campQuadrant,campQuadrant?quadrantTarget:null));
 }
 
 function renderCampTable(){
@@ -1356,7 +1987,7 @@ function renderCampTable(){
   $("#t_camp tbody").innerHTML = pageRows.length ? pageRows.map(r=>{
     const selected=campSelected&&campSelected.campaign_id===r.campaign_id&&campSelected.account_id===r.account_id;
     return `<tr><td>${r.account_name}</td>`+
-      `<td><a href="javascript:;" class="camp-name" data-aid="${r.account_id}" data-cid="${r.campaign_id}" title="${r.campaign_name}" style="${selected?'font-weight:700;color:#185FA5':''}">${r.campaign_name}</a></td>`+
+      `<td><a href="javascript:;" class="camp-name" data-aid="${r.account_id}" data-cid="${r.campaign_id}" title="${esc(r.campaign_name)}" style="${selected?'font-weight:700;color:#185FA5':''}">${esc(r.campaign_name)}</a></td>`+
       `<td><span class="pill">${CHN[r.channel]||r.channel}</span></td>`+
       `<td class="num">${r.budget?usd(r.budget):"-"}</td><td class="num">${usd(r.cost)}</td>`+
       `<td class="num">${usageCell(r)}</td><td class="num">${chgCell(r)}</td>`+
@@ -1382,7 +2013,14 @@ function renderCampTable(){
     (rows.length?`共 ${rows.length} 个系列`:"");
   document.querySelectorAll(".camp-name").forEach(a=>a.onclick=()=>{
     const row=rows.find(r=>r.account_id===a.dataset.aid&&r.campaign_id===a.dataset.cid);
-    if(row){ campSelected=row; renderCampTable(); renderCampTrend(); }
+    if(row){
+      campSelected=row;
+      renderCampTrend();
+      $("#campaign-detail-kpis").innerHTML=kpiCard("区间消耗",usd(row.cost))+
+        kpiCard("转化",fmt(row.conversions))+kpiCard("CPA",row.conversions?usd(row.cpa):"—")+
+        kpiCard("ROAS",row.cost?fmt(row.roas)+"×":"—");
+      $("#campaign-detail").showModal();
+    }
   });
 }
 
@@ -1421,34 +2059,55 @@ function renderCampType(){
 function renderCampTop(){
   const rows=campData.records.filter(r=>r.cost>0).slice().sort((a,b)=>b.cost-a.cost).slice(0,10);
   $("#t_ctop tbody").innerHTML=rows.map((r,i)=>
-    `<tr><td>${i+1}</td><td>${r.account_name}</td><td title="${r.campaign_name}" class="camp-name">${r.campaign_name}</td>`+
+    `<tr><td>${i+1}</td><td>${r.account_name}</td><td title="${esc(r.campaign_name)}" class="camp-name">${r.campaign_name}</td>`+
     `<td class="num">${usd(r.cost)}</td><td class="num">${usd(r.prev_cost)}</td><td class="num">${chgCell(r)}</td>`+
     `<td class="num">${roasCell(r)}</td></tr>`).join("");
 }
 
-function renderCampQuad(){
-  const rows=campData.records.filter(r=>r.cost>0);
-  const costs=rows.map(r=>r.cost).sort((a,b)=>a-b);
-  const med=costs.length?costs[Math.floor(costs.length/2)]:0;
-  const mid=costs.length>1?(costs[Math.floor(costs.length/2)-1]+costs[Math.floor(costs.length/2)])/2:med;
-  const q={star:[],grow:[],watch:[],poor:[]};
-  rows.forEach(r=>{
-    const high=r.cost>=mid, good=(r.roas||0)>=1;
-    if(high&&good) q.star.push(r);
-    else if(!high&&good) q.grow.push(r);
-    else if(high&&!good) q.poor.push(r);
-    else q.watch.push(r);
-  });
-  const box=(cls,title,desc,list)=>`<div class="q ${cls}"><div class="qt">${title}</div><div class="qn">${list.length}</div><div class="qd">${desc}</div></div>`;
-  $("#c_quad").innerHTML=
-    box("good","加大投入","高消耗 · ROAS达标",q.star)+
-    box("info","潜力待放","低消耗 · ROAS达标",q.grow)+
-    box("warn","优先优化","高消耗 · ROAS不达标",q.poor)+
-    box("mute","观察/控制","低消耗 · ROAS不达标",q.watch);
+let campQuadrant="", quadrantMedian=0, quadrantTarget=1;
+const quadrantLabels={star:"高消耗 · ROAS 达标",grow:"低消耗 · ROAS 达标",poor:"高消耗 · ROAS 未达标",watch:"低消耗 · ROAS 未达标"};
+function quadrantFor(row){
+  if(!row.cost) return "";
+  const high=row.cost>=quadrantMedian, meets=row.roas>=quadrantTarget;
+  return meets?(high?"star":"grow"):(high?"poor":"watch");
 }
+function renderCampQuad(){
+  const costs=campData.records.filter(row=>row.cost>0).map(row=>row.cost).sort((a,b)=>a-b);
+  const center=Math.floor(costs.length/2);
+  quadrantMedian=!costs.length?0:costs.length%2?costs[center]:(costs[center-1]+costs[center])/2;
+  $("#quadrant-median").textContent="高消耗分界 "+usd(quadrantMedian)+" · 区间消耗中位数";
+  const counts={star:0,grow:0,poor:0,watch:0};
+  campData.records.forEach(row=>{const key=quadrantFor(row); if(key) counts[key]++;});
+  const styles={star:"good",grow:"info",poor:"warn",watch:"mute"};
+  $("#c_quad").innerHTML=Object.keys(counts).map(key=>'<button class="q '+styles[key]+'" data-quadrant="'+key+'"'+(counts[key]?"":" disabled")+
+    '><span class="qt">'+quadrantLabels[key]+'</span><span class="qn">'+counts[key]+'</span></button>').join("");
+}
+function selectQuadrant(key){
+  campQuadrant=key;
+  const clear=$("#clear-quadrant");
+  clear.hidden=!key;
+  clear.textContent=key?"清除象限筛选 · "+quadrantLabels[key]:"";
+  campPage=1;
+  renderCampTable();
+}
+$("#quadrant-target").onchange=event=>{
+  const value=event.target.valueAsNumber;
+  if(!Number.isFinite(value)||value<0){event.target.value=quadrantTarget;return;}
+  quadrantTarget=value;
+  if(campData){renderCampQuad();selectQuadrant(campQuadrant);}
+};
+$("#clear-quadrant").onclick=()=>selectQuadrant("");
+$("#c_quad").onclick=event=>{
+  const button=event.target.closest("[data-quadrant]");
+  if(!button||button.disabled) return;
+  selectQuadrant(button.dataset.quadrant);
+  $("#campaign-tabs [data-pane=campaign-table]").click();
+};
 
 function renderCampTrend(){
   const svg=$("#ctrend");
+  svg.classList.remove("appear");
+  requestAnimationFrame(()=>svg.classList.add("appear"));
   if(!campSelected||!campSelected.daily||!campSelected.daily.length){
     svg.innerHTML='<text x="600" y="100" text-anchor="middle" fill="#94a3b8" font-size="14">点击总览表中的系列名查看趋势</text>';
     $("#ctrend_name").textContent="未选择系列";
@@ -1474,7 +2133,7 @@ function renderCampExtra(){
   const all=campData.extra||[];
   const rows=all.slice((campExtraPage-1)*CAMP_CAP,campExtraPage*CAMP_CAP);
   $("#t_cextra tbody").innerHTML=rows.length?rows.map(r=>
-    `<tr><td>${r.account_name}</td><td title="${r.campaign_name}" class="camp-name">${r.campaign_name}</td>`+
+    `<tr><td>${r.account_name}</td><td title="${esc(r.campaign_name)}" class="camp-name">${r.campaign_name}</td>`+
     `<td><span class="pill">${CHN[r.channel]||r.channel}</span></td><td class="num">${usd(r.cost)}</td>`+
     `<td class="num">${fmt(r.conversions)}</td><td class="num">${roasCell(r)}</td><td class="num">${r.last_active||"-"}</td></tr>`).join("")
     :'<tr><td colspan="7" style="text-align:center;color:var(--tx2);padding:20px">无</td></tr>';
@@ -1490,11 +2149,11 @@ function renderCampaign(){
     campData._merged=true;
   }
   initCampFilters();
+  renderCampQuad();
   renderCampTable();
   renderCampSite();
   renderCampType();
   renderCampTop();
-  renderCampQuad();
   renderCampTrend();
   renderCampExtra();
 }
@@ -1528,7 +2187,18 @@ $("#cextra_more").addEventListener("click",e=>{
 });
 
 // ===== 重点产品周报 =====
-let pwData=null;
+let pwData=null, pwRequest=0, pwScope="";
+function setWeekAnchor(input){
+  if(!input.value) return false;
+  const week=new Date(input.value+"T00:00:00");
+  week.setDate(week.getDate()-(week.getDay()+6)%7);
+  input.value=ymd(week);
+  return true;
+}
+function weekStatus(week){
+  const today=ymd(new Date());
+  return week&&week.start<=today&&week.end>=today?" · 本周进行中":"";
+}
 const PW_SITES=["全球站-US","全球站-EU","全球站-CA","全球站-AU","德国站","英国站","法国站","意大利站"];
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
 function initPw(){
@@ -1537,18 +2207,31 @@ function initPw(){
   const d=new Date(), off=(d.getDay()+6)%7+7;
   d.setDate(d.getDate()-off);
   $("#pw_anchor").value=ymd(d);
-  ["#pw_site","#pw_scope","#pw_metric","#pw_weeks","#pw_anchor"].forEach(s=>$(s).addEventListener("change",pwFetch));
+  ["#pw_site","#pw_scope","#pw_weeks","#pw_anchor"].forEach(s=>$(s).addEventListener("change",pwFetch));
+  $("#pw_metric").addEventListener("change",renderPw);
 }
 async function pwFetch(){
-  const site=$("#pw_site").value, weeks=$("#pw_weeks").value, anchor=$("#pw_anchor").value;
-  if(!anchor){return}
-  const scope=$("#pw_scope").value;
-  const url=`/api/data?module=product_weekly&account=${encodeURIComponent(site)}&anchor=${anchor}&weeks=${weeks}&enabled=${scope}`;
-  $("#pw_content").innerHTML='<div class="hint">加载中…</div>';
+  const anchorInput=$("#pw_anchor"), sequence=++pwRequest;
+  if(!setWeekAnchor(anchorInput)) return;
+  const params={module:"product_weekly",account:$("#pw_site").value,anchor:anchorInput.value,weeks:$("#pw_weeks").value};
+  params.enabled=$("#pw_scope").value;
+  $("#pw_status").textContent="正在加载所选周报…";
+  $("#pw_content").setAttribute("aria-busy","true");
   try{
-    pwData=await fetch(url).then(r=>r.json());
+    const response=await fetch("/api/data?"+new URLSearchParams(params));
+    if(!response.ok) throw new Error("HTTP "+response.status);
+    const data=await response.json();
+    if(sequence!==pwRequest) return;
+    pwData=data;
+    pwScope=JSON.stringify(params);
+    $("#pw_status").textContent="";
     renderPw();
-  }catch(e){ $("#pw_content").innerHTML=`<div class="hint">加载失败：${esc(e.message)}</div>`; }
+  }catch(error){
+    if(sequence===pwRequest) $("#pw_status").textContent="加载失败，请重新选择周范围。";
+    console.error(error);
+  }finally{
+    if(sequence===pwRequest) $("#pw_content").removeAttribute("aria-busy");
+  }
 }
 function pwChg(v){
   if(v==null) return '<span class="pw-flat">—</span>';
@@ -1561,7 +2244,7 @@ function renderPw(){
   const showAds=view==="all"||view==="ads", showSales=view==="all"||view==="sales";
   // 列顺序贴合参考看板：花费→日均→转化价值→购物→客单价→ROI→ACOS→CPA→点击→CPC→转化率→店铺数据
   const ALL_COLS=[["时间","k"],["花费金额","cost"],["日均花费","daily_cost"],["购物转化价值","conv_value"],
-    ["购物","conversions"],["客单价","aov"],["ROI","roi"],["ACOS","acos"],["CPA","cpa"],
+    ["购物转化","conversions"],["每次转化价值","aov"],["ROAS","roi"],["归因 ACOS","acos"],["CPA","cpa"],
     ["独立网站点击量","clicks"],["CPC","cpc"],["转化率","cvr"]];
   const ADS_KEYS=new Set(["k","cost","daily_cost","clicks","cpc","cvr","cpa"]);
   const SALES_KEYS=new Set(["k","conv_value","conversions","aov","roi","acos"]);
@@ -1576,14 +2259,30 @@ function renderPw(){
     return fmt(v);
   };
   const head=cols.map(([l])=>`<th>${l}</th>`).join("");
-  let html="";
-  const groups=pwData.groups||[];
+  const groups=pwData.groups||[], weeks=pwData.weeks||[];
+  const latest=weeks.at(-1), partial=weekStatus(latest), products=new Map();
+  groups.forEach(group=>group.products.forEach(product=>{
+    if(!products.has(product.name)) products.set(product.name,weeks.map(week=>({label:week.start.slice(5),cost:0,conv_value:0})));
+    product.rows.forEach((row,index)=>{
+      const total=products.get(product.name)[index];
+      if(total){total.cost+=row.cost;total.conv_value+=row.conv_value;}
+    });
+  }));
+  let html=latest?'<p class="chart-label">最近一周 '+esc(latest.start+" 至 "+latest.end+partial)+'</p>':"";
+  if(products.size){
+    html+='<div class="product-cards">'+[...products].map(([name,rows])=>{
+      const latestRow=rows.at(-1);
+      return '<div class="product-card"><h3>'+esc(name)+'</h3><p>花费 <strong>'+metricValue(name+":cost",latestRow.cost,"money")+'</strong> · 归因转化价值 <strong>'+metricValue(name+":value",latestRow.conv_value,"money")+'</strong></p>'+
+        '<p>ROAS <strong>'+metricValue(name+":roas",latestRow.cost?latestRow.conv_value/latestRow.cost:null,"ratio")+'</strong></p>'+
+        trendPlot(rows,[{key:"cost",label:"花费"},{key:"conv_value",label:"广告归因转化价值"}],{appear:true})+'</div>';
+    }).join("")+'</div>';
+  }
   if(!groups.length){ html='<div class="hint">所选条件下暂无数据</div>'; }
   for(const g of groups){
     // 该站点最近一周是否有消耗，用于标题提示
     let siteCost=0;
     g.products.forEach(p=>{const r=p.rows[p.rows.length-1]; if(r) siteCost+=r.cost||0});
-    html+=`<div class="pw-group"><h3>${esc(g.site)}<small>${(pwData.weeks||[]).length} 周 · 最近一周消耗 ${usd(siteCost)}</small></h3>`;
+    html+=`<details class="pw-group"><summary>${esc(g.site)} <small>最近一周消耗 ${usd(siteCost)}</small></summary>`;
     for(const p of g.products){
       const names=(p.campaign_names||[]).map(esc).join("、");
       html+=`<div class="pw-prod"><h4>${esc(p.name)}<span class="tag" title="${names}">${p.campaigns} 个广告系列</span></h4>`;
@@ -1592,24 +2291,24 @@ function renderPw(){
         html+="<tr>"+cols.map(([l,key])=>`<td>${fmtCell(key,key==="k"?r.label:r[key])}</td>`).join("")+"</tr>";
       }
       // 环比行
-      html+='<tr class="wow"><td>环比</td>';
+      html+='<tr class="wow"><td>'+(partial?"本周未结束":"完整周环比")+'</td>';
       for(let i=1;i<cols.length;i++){
-        html+=`<td>${pwChg(p.wow[cols[i][1]])}</td>`;
+        html+=`<td>${pwChg(partial?null:p.wow[cols[i][1]])}</td>`;
       }
       html+="</tr></tbody></table></div></div>";
     }
-    html+="</div>";
+    html+="</details>";
   }
   const un=pwData.unmatched||{};
   if(un.count>0){
     html+=`<div class="pw-note">未归入三类产品的广告系列 ${un.count} 个（区间消耗 ${usd(un.cost)}）未纳入本表——多为 FDM 基础款、活动、干燥箱等其他产品线。工程材料/树脂按命名关键词归类（含"工程 / 树脂 / resin"），AMS heater 按产品链接抓取。</div>`;
   }
-  html+='<div class="pw-note">口径：工程材料/树脂按广告系列命名分类（来自 daily.json）；<b>AMS heater 按产品链接抓取消耗</b>（final_url + asset_url 两数据源相加，覆盖德/英/法/意 + 全球站产品页，已排除 AMS Lite），全球站按系列名的 us/eu/ca/au 细分美国/欧洲/加拿大/澳大利亚。ROI = 转化价值 ÷ 花费，ACOS = 花费 ÷ 转化价值，购物 = 转化次数。环比 = 最近一周 vs 前一周。</div>';
-  $("#pw_content").innerHTML=html;
+  html+='<div class="pw-note">口径：工程材料/树脂按广告系列命名分类（来自 daily.json）；<b>AMS heater 按产品链接抓取消耗</b>（final_url + asset_url 两数据源相加，覆盖德/英/法/意 + 全球站产品页，已排除 AMS Lite），全球站按系列名的 us/eu/ca/au 细分美国/欧洲/加拿大/澳大利亚。ROAS = 转化价值 ÷ 花费，归因 ACOS = 花费 ÷ 转化价值，购物 = 转化次数。环比 = 最近一周 vs 前一周。</div>';
+  renderWithMetrics($("#pw_content"),html,pwScope);
 }
 
 // ===== 店铺销售周报（Shopify） =====
-let spData=null;
+let spData=null, spRequest=0, spScope="";
 const SP_SITES=PW_SITES;
 function initSp(){
   $("#sp_site").innerHTML='<option value="all">全部站点</option>'+SP_SITES.map(s=>`<option value="${s}">${s}</option>`).join("");
@@ -1619,98 +2318,252 @@ function initSp(){
   ["#sp_site","#sp_weeks","#sp_anchor"].forEach(s=>$(s).addEventListener("change",spFetch));
 }
 async function spFetch(){
-  const site=$("#sp_site").value, weeks=$("#sp_weeks").value, anchor=$("#sp_anchor").value;
-  if(!anchor) return;
-  const url=`/api/data?module=shopify_weekly&account=${encodeURIComponent(site)}&anchor=${anchor}&weeks=${weeks}`;
-  $("#sp_content").innerHTML='<div class="hint">加载中…</div>';
+  const anchorInput=$("#sp_anchor"), sequence=++spRequest;
+  if(!setWeekAnchor(anchorInput)) return;
+  const params={module:"shopify_weekly",account:$("#sp_site").value,anchor:anchorInput.value,weeks:$("#sp_weeks").value};
+  $("#sp_status").textContent="正在加载所选周报…";
+  $("#sp_content").setAttribute("aria-busy","true");
   try{
-    spData=await fetch(url).then(r=>r.json());
+    const response=await fetch("/api/data?"+new URLSearchParams(params));
+    if(!response.ok) throw new Error("HTTP "+response.status);
+    const data=await response.json();
+    if(sequence!==spRequest) return;
+    spData=data;
+    spScope=JSON.stringify(params);
+    $("#sp_status").textContent="";
     renderSp();
-  }catch(e){ $("#sp_content").innerHTML=`<div class="hint">加载失败：${esc(e.message)}</div>`; }
+  }catch(error){
+    if(sequence===spRequest) $("#sp_status").textContent="加载失败，请重新选择周范围。";
+    console.error(error);
+  }finally{
+    if(sequence===spRequest) $("#sp_content").removeAttribute("aria-busy");
+  }
 }
 function renderSp(){
   if(!spData) return;
   const groups=spData.groups||[];
   if(!groups.length){ $("#sp_content").innerHTML='<div class="hint">暂无店铺订单数据（先运行 shopify_fetch.py 抓取）</div>'; return; }
-  let html="";
-  // 汇总条
-  const last=groups.map(g=>g.rows[g.rows.length-1]).filter(Boolean);
-  const totOrders=last.reduce((s,r)=>s+r.orders,0), totAmt=last.reduce((s,r)=>s+r.amount,0), totCost=last.reduce((s,r)=>s+r.cost,0), totNet=last.reduce((s,r)=>s+r.net,0);
-  html+=`<div class="kpis" style="margin-bottom:16px">`+
-    kpiCard("最近周订单数", fmt(totOrders), "单")+
-    kpiCard("最近周销售额", usd(totAmt), "USD")+
-    kpiCard("最近周Google消耗", usd(totCost), "USD")+
-    kpiCard("整体Google ACOS", totNet?(totCost/totNet*100).toFixed(2)+"%":"-", "Google消耗÷店铺净销售额")+
-    `</div>`;
+  const priorRank=$("#sales-rank");
+  const weeks=spData.weeks||[];
+  const series=weeks.map((week,index)=>{
+    const total=groups.reduce((sum,group)=>{
+      const row=group.rows[index];
+      if(row){sum.net+=row.net;sum.orders+=row.orders;sum.cost+=row.cost;}
+      return sum;
+    },{net:0,orders:0,cost:0});
+    return {...total,label:week.start.slice(5),acos:total.net>0?total.cost/total.net*100:null};
+  });
+  const latest=weeks.at(-1), last=series.at(-1)||{net:0,orders:0,acos:null};
+  let html='<p class="chart-label">最近一周 '+(latest?esc(latest.start+" 至 "+latest.end+weekStatus(latest)):"—")+'</p><div class="kpis sales-kpis">'+
+    metricCard("net","净销售额",last.net,"money","USD")+metricCard("orders","订单数",last.orders,"count","单")+
+    metricCard("net_aov","净客单价",last.orders?last.net/last.orders:null,"money","净销售额 ÷ 订单数")+
+    metricCard("acos","Google ACOS",last.acos,"percent","广告消耗 ÷ 店铺净销售额")+'</div>'+
+    '<div class="overview-grid"><div><h2>近几周销售与投放</h2>'+trendPlot(series,[{key:"net",label:"Shopify 净销售额"},{key:"cost",label:"Google Ads 消耗"}],{appear:true})+
+    '<p class="chart-label">Google ACOS</p>'+trendPlot(series,[{key:"acos",label:"Google ACOS",color:TREND_COLORS[2]}],{compact:true,line:true,format:value=>fmt(value)+"%"})+
+    '</div><div><h2>站点净销售额排名</h2><div id="sales-rank" class="rank-list"></div></div></div>';
   for(const g of groups){
-    const lastRow=g.rows[g.rows.length-1]||{orders:0,amount:0,cost:0};
-    html+=`<div class="pw-group"><h3>${esc(g.site)}<small>${(spData.weeks||[]).length} 周 · 最近周 ${lastRow.orders} 单 / ${usd(lastRow.amount)}</small></h3>`;
-    html+=`<div class="pw-wrap"><table class="pw-table"><thead><tr>
+    const lastRow=g.rows.at(-1);
+    html+='<details class="pw-group"><summary>'+esc(g.site)+' <small>'+fmt(lastRow?.orders||0)+' 单 · 净销售额 '+usd(lastRow?.net||0)+'</small></summary>';
+    html+=`<div class="table-frame"><table class="pw-table"><thead><tr>
       <th>时间</th><th>订单数</th><th>销售额(USD)</th><th>退款(USD)</th><th>净销售额</th><th>客单价</th><th>Google消耗</th><th>Google ACOS</th>
     </tr></thead><tbody>`;
     for(const r of g.rows){
       const rc=r.acos==null?'—':`<span class="${r.acos<=20?'roas-good':r.acos<=50?'roas-mid':'roas-low'}">${r.acos}%</span>`;
       html+=`<tr><td>${esc(r.k)}</td><td>${fmt(r.orders)}</td><td>${usd(r.amount)}</td><td>${r.refund?usd(r.refund):'—'}</td><td>${usd(r.net)}</td><td>${usd(r.aov)}</td><td>${usd(r.cost)}</td><td>${rc}</td></tr>`;
     }
-    html+="</tbody></table></div></div>";
+    html+="</tbody></table></div></details>";
   }
   html+='<div class="pw-note">口径：订单数据来自各 Shopify 店铺 Admin API（销售额按当期汇率换算 USD，扣退款得净销售额）；Google消耗来自 Google Ads 抓取的 daily.json，全球站按系列名 us/eu/ca/au 归属，<b>不包含 Facebook 等其他渠道投放</b>。<b>Google ACOS = Google消耗 ÷ 店铺净销售额 × 100%</b>，百分比越低越好；分母含自然流量与复购，故低于 Google 后台归因 ACOS，请作为店铺整体健康的参考而非 Google 广告单独归因。数据更新于 '+(spData.data_date||'—')+'。</div>';
-  $("#sp_content").innerHTML=html;
+  renderWithMetrics($("#sp_content"),html,spScope);
+  const rank=groups.map(group=>({name:group.site,value:group.rows.at(-1)?.net||0})).sort((a,b)=>b.value-a.value);
+  const container=priorRank||$("#sales-rank");
+  if(priorRank) $("#sales-rank").replaceWith(priorRank);
+  renderRank(container,rank,usd,"",true);
 }
 
-async function load(){
-  // search_term 数据量大(4MB+)且只在搜索词表用，拆出来后台加载，不阻塞主渲染
-  const searchTermPromise = fetch(qs("search_term")).then(r=>r.json()).then(d=>{ fillTable("#t_st", d.records, r=>`<tr><td><b>${r.search_term}</b></td><td>${r.ad_group}</td><td>${r.campaign_name}</td><td class="num">${usd(r.cost)}</td><td class="num">${fmt(r.impressions)}</td><td class="num">${fmt(r.clicks)}</td><td class="num">${r.ctr}%</td><td class="num">${usd(r.cpc)}</td><td class="num">${fmt(r.conversions)}</td></tr>`, 50, "#st_more"); }).catch(e=>console.warn("搜索词加载失败",e));
-  const [k,c,d,g,bf,u,kw,bd,bc,wk,cp,kl] = await Promise.all(["kpis","channel","daily","geo","bf_links","final_url","keyword","budget","budget_channel","weekly_budget","campaigns","key_links"].map(m=>fetch(qs(m)).then(r=>r.json())));
-  campData=cp; campPage=1; campExtraPage=1;
-  if(typeof campSelected!=="undefined"&&campSelected){ campSelected=null; }
-  renderCampaign();
-  renderKpis(k);
-  curTotalCost = k.cost||0;
-  renderBudget(bd);
-  lastBC = bc.records || [];
-  renderBudgetChannel();
-  lastWeek = wk;
-  renderWeeklyBudget();
-  renderGlobalBudget();
-  renderTrend(d.records);
-  const totalCost = c.records.reduce((s,x)=>s+x.cost,0);
-  // 各广告类型预算（按当前站点筛选，来自系列级预算明细）
-  const chBudgets = {};
-  lastBC.filter(r=>curAccount==="all"||r.account_id===curAccount)
-        .forEach(r=>chBudgets[r.channel]=(chBudgets[r.channel]||0)+r.budget_micros/1e6);
-  fillTable("#t_channel", c.records, r=>`<tr><td><span class="pill">${CHN[r.channel]||r.channel}</span></td><td class="num">${chBudgets[r.channel]?usd(chBudgets[r.channel]):"-"}</td><td class="num">${usd(r.cost)}</td><td class="num">${shareBar(r.cost,totalCost)}</td><td class="num">${fmt(r.impressions)}</td><td class="num">${fmt(r.clicks)}</td><td class="num">${r.ctr}%</td><td class="num">${usd(r.cpc)}</td><td class="num">${fmt(r.conversions)}</td><td class="num">${r.roas||"-"}</td></tr>`);
-  geoRows = g.records;
-  if(geoCompare){
-    // 上期 = 所选区间往前推等长时间（如选"近7天"即上周）
-    const s = new Date(range.start+"T00:00:00"), e = new Date(range.end+"T00:00:00");
-    const len = Math.round((e-s)/864e5)+1;
-    const pe = new Date(s.getTime()-864e5), ps = new Date(pe.getTime()-(len-1)*864e5);
-    const prevG = await fetch(`/api/data?module=geo&account=${curAccount}&start=${ymd(ps)}&end=${ymd(pe)}`).then(r=>r.json());
-    geoPrevRows = prevG.records||[];
-  } else {
-    geoPrevRows = [];
+const metricRequests=new Map();
+function fetchMetrics(module,dates=appliedRange){
+  const url=dataUrl(module,appliedAccount,dates);
+  if(!metricRequests.has(url)){
+    const request=fetch(url).then(response=>{
+      if(!response.ok) throw new Error(module+" HTTP "+response.status);
+      return response.json();
+    }).catch(error=>{
+      if(metricRequests.get(url)===request) metricRequests.delete(url);
+      throw error;
+    });
+    metricRequests.set(url,request);
   }
-  renderGeo();
-  bfRows = bf.records;
-  if(bfCompare){
-    // 上期 = 所选区间往前推等长时间（如选"近7天"即上一周）
-    const s = new Date(range.start+"T00:00:00"), e = new Date(range.end+"T00:00:00");
-    const len = Math.round((e-s)/864e5)+1;
-    const pe = new Date(s.getTime()-864e5), ps = new Date(pe.getTime()-(len-1)*864e5);
-    const prevB = await fetch(`/api/data?module=bf_links&account=${curAccount}&start=${ymd(ps)}&end=${ymd(pe)}`).then(r=>r.json());
-    bfPrevRows = prevB.records||[];
-  } else {
-    bfPrevRows = [];
-  }
-  renderBF();
-  klData = kl; renderKL();
-  uRows = u.records;
-  renderFUOptions();
-  renderFU();
-  fillTable("#t_kw", kw.records, r=>`<tr><td><b>${r.keyword}</b></td><td>${r.match_type}</td><td>${r.ad_group}</td><td class="num">${usd(r.cost)}</td><td class="num">${fmt(r.impressions)}</td><td class="num">${fmt(r.clicks)}</td><td class="num">${r.ctr}%</td><td class="num">${usd(r.cpc)}</td><td class="num">${fmt(r.conversions)}</td><td class="num">${usd(r.cpa)}</td></tr>`, 50, "#kw_more");
-  // 搜索词表由 searchTermPromise 独立渲染，load 不等待它，避免拖慢主界面响应
+  return metricRequests.get(url);
 }
+function previousRange(){
+  const start=new Date(appliedRange.start+"T00:00:00Z"), end=new Date(appliedRange.end+"T00:00:00Z");
+  return {start:new Date(2*start-end-864e5).toISOString().slice(0,10),
+    end:new Date(start-864e5).toISOString().slice(0,10)};
+}
+function selectedPane(group){
+  return $("#"+group+" [aria-pressed=true]").dataset.pane;
+}
+
+let keywordRows=[], keywordPage=1;
+const KEYWORD_LIMIT=50;
+const keywordFilters=["#keyword-campaign","#keyword-group"];
+function setKeywordOptions(selector,field,label){
+  const select=$(selector), previous=select.value;
+  const items=[...new Set(keywordRows.map(row=>row[field]).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  select.replaceChildren(new Option(label,""),...items.map(item=>new Option(item,item)));
+  select.value=items.includes(previous)?previous:"";
+}
+function filteredKeywords(){
+  const actual=selectedPane("keyword-tabs")==="keyword-actual";
+  const term=actual?"search_term":"keyword", input=$("#keyword-search").value.trim().toLocaleLowerCase();
+  const campaign=$("#keyword-campaign").value, group=$("#keyword-group").value, mode=$("#keyword-mode").value;
+  const rows=keywordRows.filter(row=>
+    (!input||String(row[term]).toLocaleLowerCase().includes(input))&&
+    (!campaign||row.campaign_name===campaign)&&(!group||row.ad_group===group)&&
+    (mode!=="zero"||(row.cost>0&&!row.conversions))).sort((a,b)=>b.cost-a.cost);
+  return {actual,term,rows:mode==="top"?rows.slice(0,20):rows};
+}
+function renderKeywords(){
+  const {actual,term,rows}=filteredKeywords();
+  $("#keyword-result-count").textContent=rows.length+" 条结果";
+  $("#keyword-copy-status").textContent="";
+  const selector=actual?"#t_st":"#t_kw", more=$(actual?"#st_more":"#kw_more");
+  $(selector+" tbody").innerHTML=rows.slice((keywordPage-1)*KEYWORD_LIMIT,keywordPage*KEYWORD_LIMIT).map(row=>{
+    const identity=actual?'<td>'+esc(row.ad_group)+'</td><td>'+esc(row.campaign_name)+'</td>':
+      '<td><span class="pill">'+esc(row.match_type)+'</span></td><td>'+esc(row.ad_group)+'</td>';
+    const values=[usd(row.cost),fmt(row.impressions),fmt(row.clicks),fmt(row.ctr)+"%",usd(row.cpc),fmt(row.conversions)];
+    if(!actual) values.push(row.conversions?usd(row.cpa):"—");
+    return '<tr><td><strong>'+esc(row[term])+'</strong></td>'+identity+
+      values.map(value=>'<td class="num">'+value+'</td>').join("")+'</tr>';
+  }).join("")||'<tr><td colspan="'+(actual?9:10)+'">所选条件下暂无数据</td></tr>';
+  const pages=Math.max(1,Math.ceil(rows.length/KEYWORD_LIMIT));
+  more.innerHTML=pages>1?'<button data-step="-1" '+(keywordPage===1?"disabled":"")+'>上一页</button> 第 '+keywordPage+' / '+pages+' 页 <button data-step="1" '+(keywordPage===pages?"disabled":"")+'>下一页</button> · '+rows.length+' 条':rows.length+" 条";
+}
+["#kw_more","#st_more"].forEach(selector=>$(selector).onclick=event=>{
+  const button=event.target.closest("[data-step]");
+  if(!button||button.disabled) return;
+  keywordPage+=Number(button.dataset.step);
+  renderKeywords();
+});
+[...keywordFilters,"#keyword-search","#keyword-mode"].forEach(selector=>{
+  $(selector).addEventListener(selector==="#keyword-search"?"input":"change",()=>{keywordPage=1;renderKeywords();});
+});
+$("#keyword-copy").onclick=async()=>{
+  const {term,rows}=filteredKeywords(), status=$("#keyword-copy-status");
+  if(!rows.length){status.textContent="暂无可复制结果";return;}
+  const text=[["词条","广告系列","广告组","消耗 USD","转化"],
+    ...rows.map(row=>[row[term],row.campaign_name,row.ad_group,row.cost,row.conversions])]
+    .map(row=>row.map(value=>String(value??"").replace(/[\t\r\n]+/g," ")).join("\t")).join("\n");
+  try{await navigator.clipboard.writeText(text);status.textContent="已复制 "+rows.length+" 条";}
+  catch{status.textContent="复制失败，请使用本机地址重试";}
+};
+
+const pageLoadStatus=$("#page-load-status"), searchControls=$$(".keyword-tools input,.keyword-tools select,.keyword-tools button");
+function setLoadStatus(text,loading=false){
+  pageLoadStatus.textContent=text;
+  pageLoadStatus.dataset.loading=String(loading);
+}
+let loadSequence=0;
+async function load(reload=false){
+  if(reload) metricRequests.clear();
+  const page=activePage, sequence=++loadSequence, panel=document.getElementById(page);
+  const requestedScope={range:{...appliedRange},account:appliedAccount};
+  const current=()=>sequence===loadSequence&&activePage===page;
+  document.querySelectorAll(".page[aria-busy=true]").forEach(p=>p.removeAttribute("aria-busy"));
+  panel.setAttribute("aria-busy","true");
+  const displayed=displayedScopes.get(page);
+  const previous=displayed&&(displayed.account!==requestedScope.account||displayed.range.start!==requestedScope.range.start||displayed.range.end!==requestedScope.range.end);
+  setLoadStatus(previous?"正在查询，暂显示上次结果…":"正在加载…",true);
+  showAppliedRange();
+  if(page==="p_kw"){
+    searchControls.forEach(control=>control.disabled=true);
+    $("#keyword-result-count").textContent="";
+  }
+  try{
+    if(page==="p_account"){
+      const [k,c,d,bd,bc,wk]=await Promise.all(["kpis","channel","daily","budget","budget_channel","weekly_budget"].map(m=>fetchMetrics(m)));
+      if(!current()) return;
+      renderKpis(k);
+      renderBudget(bd);
+      lastBC = bc.records || [];
+      renderBudgetChannel();
+      lastWeek = wk;
+      renderWeeklyBudget();
+      renderTrend(d.records);
+      const totalCost = c.records.reduce((s,x)=>s+x.cost,0);
+      // 各广告类型预算（按当前站点筛选，来自系列级预算明细）
+      const chBudgets = {};
+      lastBC.filter(r=>appliedAccount==="all"||r.account_id===appliedAccount)
+            .forEach(r=>chBudgets[r.channel]=(chBudgets[r.channel]||0)+r.budget_micros/1e6);
+      fillTable("#t_channel", c.records, r=>`<tr><td><span class="pill">${CHN[r.channel]||r.channel}</span></td><td class="num">${chBudgets[r.channel]?usd(chBudgets[r.channel]):"-"}</td><td class="num">${usd(r.cost)}</td><td class="num">${shareBar(r.cost,totalCost)}</td><td class="num">${fmt(r.impressions)}</td><td class="num">${fmt(r.clicks)}</td><td class="num">${r.ctr}%</td><td class="num">${usd(r.cpc)}</td><td class="num">${fmt(r.conversions)}</td><td class="num">${r.roas||"-"}</td></tr>`);
+    }else if(page==="p_campaign"){
+      const result=await fetchMetrics("campaigns");
+      if(!current()) return;
+      if(campData!==result){
+        campData=result;campPage=1;campExtraPage=1;campSelected=null;
+        renderCampaign();
+      }
+    }else if(page==="p_geo"){
+      if(selectedPane("geo-tabs")==="geo-budget"){
+        const data=await fetchMetrics("budget_channel");
+        if(!current()) return;
+        lastBC=data.records||[];
+        renderGlobalBudget();
+      }else{
+        const prior=geoCompare?previousRange():null;
+        const [data,previous]=await Promise.all([fetchMetrics("geo"),prior?fetchMetrics("geo",prior):null]);
+        if(!current()) return;
+        geoRows=data.records||[];
+        geoPrevRows=previous?.records||[];
+        $("#geo-period").textContent=prior?"本期 "+appliedRange.start+" 至 "+appliedRange.end+" · 上期 "+prior.start+" 至 "+prior.end:"";
+        renderGeo();
+      }
+    }else if(page==="p_url"){
+      const pane=selectedPane("landing-tabs");
+      if(pane==="landing-key"){
+        const data=await fetchMetrics("key_links");
+        if(!current()) return;
+        klData=data;renderKL();
+      }else if(pane==="landing-events"){
+        const [data,kpi,prior]=await Promise.all([fetchMetrics("bf_links"),fetchMetrics("kpis"),bfCompare?fetchMetrics("bf_links",previousRange()):null]);
+        if(!current()) return;
+        bfRows=data.records||[];bfPrevRows=prior?.records||[];curTotalCost=kpi.cost||0;renderBF();
+      }else{
+        const [data,links]=await Promise.all([fetchMetrics("final_url"),fetchMetrics("key_links").catch(()=>null)]);
+        if(!current()) return;
+        landingNames=new Map((links?.links||[]).flatMap(link=>
+          (link.urls||[link.url]).filter(Boolean).map(url=>[landingKey(url),link.name])));
+        uRows=data.records||[];
+        renderFUOptions();renderFU();
+      }
+    }else if(page==="p_kw"){
+      const actual=selectedPane("keyword-tabs")==="keyword-actual";
+      const data=await fetchMetrics(actual?"search_term":"keyword");
+      if(!current()) return;
+      keywordRows=data.records||[];keywordPage=1;
+      setKeywordOptions("#keyword-campaign","campaign_name","全部系列");
+      setKeywordOptions("#keyword-group","ad_group","全部广告组");
+      renderKeywords();
+    }else if(page==="p_product"){
+      await pwFetch();
+    }else if(page==="p_shopify"){
+      await spFetch();
+    }
+    if(current()){
+      displayedScopes.set(page,requestedScope);
+      showAppliedRange();
+      setLoadStatus("");
+      if(page==="p_kw") searchControls.forEach(control=>control.disabled=false);
+    }
+  }catch(error){
+    if(current()) setLoadStatus(previous?"查询失败，暂显示上次结果。":"加载失败，请重新查询。");
+    throw error;
+  }finally{
+    if(current()) panel.removeAttribute("aria-busy");
+  }
+}
+["geo-tabs","landing-tabs","keyword-tabs"].forEach(id=>$("#"+id).addEventListener("panechange",loadActivePage));
 
 // 数据新鲜度：上次更新时间 + 下次自动刷新倒计时
 function fmtDur(ms){
@@ -1745,7 +2598,15 @@ async function renderFreshness(){
 
 function pollRefresh(t0){
   const timer = setInterval(async ()=>{
-    const s = await (await fetch("/api/refresh_status")).json();
+    let s;
+    try{
+      const response=await fetch("/api/refresh_status");
+      if(!response.ok) throw new Error("HTTP "+response.status);
+      s=await response.json();
+    }catch{
+      $("#refreshinfo").textContent="暂时无法读取抓取状态，正在重试…";
+      return;
+    }
     if(!s.running){
       clearInterval(timer);
       $("#refresh").disabled = false;
@@ -1754,7 +2615,8 @@ function pollRefresh(t0){
       } else {
         $("#refreshinfo").textContent = s.ok? "✅ 刷新完成 "+s.finished_at.slice(11) : "❌ 刷新失败，查看服务端日志";
       }
-      load();
+      metricRequests.clear();
+      loadActivePage();
       renderFreshness();
     } else if(s.quota && s.quota.exhausted){
       $("#refreshinfo").innerHTML = `⛔ <b>API 每日配额已耗尽</b>，预计 ${s.quota.recover_at} 恢复（历史数据不受影响）`;
@@ -1768,9 +2630,16 @@ $("#refresh").onclick = async ()=>{
   $("#refresh").disabled = true;
   const t0 = Date.now();
   $("#refreshinfo").textContent = "刷新中…（全量 6 账户约需 10 分钟，完成后自动更新页面）";
-  await fetch("/api/refresh",{method:"POST"});
-  renderFreshness();
-  pollRefresh(t0);
+  try{
+    const response=await fetch("/api/refresh",{method:"POST"});
+    if(!response.ok) throw new Error("HTTP "+response.status);
+    renderFreshness();
+    pollRefresh(t0);
+  }catch(error){
+    $("#refresh").disabled=false;
+    $("#refreshinfo").textContent="无法启动抓取，请稍后重试。";
+    console.error(error);
+  }
 };
 // 页面加载时同步后台状态：刷新进行中 / 配额耗尽告警
 (async()=>{ try{
@@ -1784,14 +2653,14 @@ $("#refresh").onclick = async ()=>{
   }
 }catch(e){} })();
 
-load();
-initPw(); pwFetch();   // 重点产品周报：独立筛选，首次加载
-initSp(); spFetch();   // 店铺销售周报：独立筛选，首次加载
+initPw();
+initSp();
+loadActivePage();
 renderFreshness();
 setInterval(renderFreshness, 30000);   // 倒计时每 30 秒更新
 
 // 时间进度随真实时间流逝，每 5 分钟单独刷新预算表
-setInterval(async()=>{ try{ renderBudget(await (await fetch(qs("budget"))).json()); }catch(e){} }, 300000);
+setInterval(()=>{ if(activePage==="p_account"){metricRequests.delete(qs("budget"));loadActivePage();} },300000);
 </script>
 </body>
 </html>

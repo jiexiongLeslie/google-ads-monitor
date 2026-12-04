@@ -1,0 +1,11 @@
+{
+  "accounts": [
+    {
+      "id": "000-000-0000",
+      "name": "示例站点",
+      "country": "US",
+      "currency": "USD",
+      "region": "US"
+    }
+  ]
+}

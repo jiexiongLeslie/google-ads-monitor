@@ -1,0 +1,7 @@
+{
+  "customer_id": "000-000-0000",
+  "developer_token": "YOUR_GOOGLE_ADS_DEVELOPER_TOKEN",
+  "client_id": "YOUR_GOOGLE_OAUTH_CLIENT_ID",
+  "client_secret": "YOUR_GOOGLE_OAUTH_CLIENT_SECRET",
+  "refresh_token": "YOUR_GOOGLE_OAUTH_REFRESH_TOKEN"
+}

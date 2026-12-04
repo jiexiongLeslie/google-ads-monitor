@@ -1,0 +1,9 @@
+{
+  "stores": [
+    {
+      "domain": "example.myshopify.com",
+      "key": "全球站",
+      "currency": "USD"
+    }
+  ]
+}

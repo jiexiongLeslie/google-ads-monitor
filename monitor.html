@@ -1,0 +1,1797 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<title>Google Ads 消耗监测</title>
+<style>
+
+:root{
+  --bg:#f4f6fa; --card:#ffffff; --bd:#e6eaf0; --bd2:#eef1f6;
+  --tx:#1a2434; --tx2:#6b7688; --tx3:#9aa4b2;
+  --ac:#1a56db; --ac2:#2f6fed; --ok:#0b7a5b; --warn:#c5221f; --side:#111827;
+  --sh:0 1px 2px rgba(16,24,40,.04),0 4px 14px rgba(16,24,40,.05);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:14px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--tx);display:flex;min-height:100vh;-webkit-font-smoothing:antialiased}
+
+/* ---------- 侧边栏 ---------- */
+aside{width:214px;background:linear-gradient(180deg,#111827,#0d1420);color:#cbd5e1;flex-shrink:0;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;box-shadow:2px 0 16px rgba(15,23,42,.10)}
+aside .logo{padding:22px 20px 18px;font-size:18px;font-weight:650;color:#fff;border-bottom:1px solid rgba(255,255,255,.08);letter-spacing:.3px}
+aside .logo small{display:block;font-size:12px;font-weight:400;color:#8b99ad;margin-top:4px;letter-spacing:.2px}
+nav{padding:14px 12px;flex:1;display:flex;flex-direction:column;gap:4px;overflow-y:auto}
+nav button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:0 14px;border:0;background:none;color:#9aa8bd;font:500 15px/1.4 inherit;cursor:pointer;border-radius:10px;height:46px;flex:0 0 auto;white-space:nowrap;transition:background .16s,color .16s,box-shadow .16s}
+nav button .ico{font-size:17px;width:22px;text-align:center;flex-shrink:0}
+nav button:hover{background:rgba(255,255,255,.07);color:#eef3fb}
+nav button.on{background:linear-gradient(90deg,#1a56db,#2f6fed);color:#fff;font-weight:600;box-shadow:0 4px 12px rgba(47,111,237,.32),inset 3px 0 0 #8ab4ff}
+aside .foot{padding:14px 20px;font-size:11px;color:#6b7a90;border-top:1px solid rgba(255,255,255,.08);line-height:1.7}
+aside .foot b{color:#9fb0c6;font-weight:600}
+
+/* ---------- 主区 & 顶栏 ---------- */
+main{flex:1;min-width:0;padding:20px 24px 40px}
+header{display:block;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:13px 16px;margin-bottom:18px;box-shadow:var(--sh)}
+.hrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.hrow+.hrow{margin-top:11px;padding-top:11px;border-top:1px dashed var(--bd2)}
+.hrow .hdr-right{margin-left:auto}
+h1{font-size:18px;font-weight:650}
+.toolgrp{display:flex;align-items:center;gap:9px}
+.dategrp{padding-left:14px;border-left:1px solid var(--bd2)}
+.glabel{font-size:12px;color:var(--tx2);font-weight:600;white-space:nowrap}
+.daterange{display:inline-flex;align-items:center;gap:6px}
+.tilde{color:var(--tx3);font-weight:600}
+select,input[type=date],button{font:13px/1.4 inherit;padding:8px 11px;border:1px solid #dce2ea;border-radius:9px;background:var(--card);color:var(--tx);outline:none;transition:border-color .15s,box-shadow .15s,background .15s}
+select:focus,input[type=date]:focus{border-color:var(--ac2);box-shadow:0 0 0 3px rgba(47,111,237,.14)}
+button{cursor:pointer}
+button.pri{background:var(--ac);color:#fff;border-color:var(--ac)}
+button.pri:hover{background:#164cc4}
+button.pri:disabled{opacity:.6;cursor:wait}
+
+/* 分段按钮 */
+.seg{display:inline-flex;border:1px solid #dce2ea;border-radius:9px;overflow:hidden;background:#f7f9fc}
+.seg button{border:0;border-radius:0;border-right:1px solid #e2e7ee;padding:7px 14px;font-size:13px;background:transparent;color:var(--tx2);font-weight:500}
+.seg button:last-child{border-right:0}
+.seg button:hover{background:#eef3fb;color:var(--tx)}
+.seg button.on{background:var(--ac);color:#fff;font-weight:600}
+#sites button{padding:7px 13px}
+.daterange input[type=date]{width:138px}
+@media (max-width:1600px){
+  .refreshinfo{display:none}
+}
+@media (max-width:1400px){
+  header{padding:12px 14px}
+  .hrow{gap:10px}
+  #sites button{padding:7px 10px;font-size:12.5px}
+  .seg button{padding:7px 11px}
+  .seg.range button{padding:7px 10px}
+  .daterange input[type=date]{width:132px}
+  #query{padding:8px 12px}
+  button.warn{padding:8px 13px}
+}
+.seg.site button.on::before{content:"✓ "}
+.seg.range{flex-wrap:wrap;padding:3px;gap:2px;background:#eef1f6;border-color:#e6eaf1}
+.seg.range button{padding:6px 13px;border-right:0;border-radius:7px;color:#4b5563;font-weight:500;background:transparent}
+.seg.range button:hover{background:#e3e8f1;color:#16213a}
+.seg.range button.on{background:#fff;color:#16213a;font-weight:650;box-shadow:0 1px 3px rgba(16,24,40,.14)}
+
+/* 查询 / 刷新按钮 */
+.querybtn{background:#f7f9fc;color:var(--ac);border:1px solid #c9d8f5;font-weight:600;padding:8px 16px;white-space:nowrap}
+.querybtn:hover{background:#eef3fd;border-color:var(--ac2)}
+.hdr-right{margin-left:auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.refreshinfo{font-size:12px;color:var(--tx2)}
+button.warn{background:linear-gradient(180deg,#d6302c,#b81f1b);color:#fff;border-color:#b81f1b;font-weight:600;padding:8px 15px;white-space:nowrap;box-shadow:0 2px 6px rgba(184,31,27,.22)}
+button.warn:hover{background:#a81b17}
+button.warn:disabled{opacity:.6;cursor:wait}
+#query.pending{background:#fff7e6;border-color:#E8A33D;color:#9a6700;font-weight:600}
+#query.loading{background:#378ADD;border-color:#378ADD;color:#fff;font-weight:600;cursor:wait}
+#query.done{background:#0F6E56;border-color:#0F6E56;color:#fff;font-weight:600}
+
+/* 数据新鲜度标记 */
+.fresh{font-size:11px;font-weight:500;color:#0F6E56;margin-left:10px;white-space:nowrap;background:#eaf6f0;padding:3px 9px;border-radius:20px}
+.fresh.bad{color:#C0392B;background:#fdecea}
+.fresh.busy{color:#2f6fed;background:#eaf1fd}
+.pos{color:var(--ok);font-weight:600}
+.neg{color:var(--warn);font-weight:600}
+
+/* ---------- KPI 卡片 ---------- */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:14px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--bd);border-radius:13px;padding:15px 17px 14px;position:relative;overflow:hidden;box-shadow:var(--sh)}
+.kpi::before{content:"";position:absolute;left:0;top:0;right:0;height:3px;background:linear-gradient(90deg,#1a56db,#5b8def)}
+.kpi:nth-child(4)::before{background:linear-gradient(90deg,#0b7a5b,#34b389)}
+.kpi:nth-child(6)::before{background:linear-gradient(90deg,#b8860b,#e0a92e)}
+.kpi .l{font-size:12px;color:var(--tx2);font-weight:500}
+.kpi .v{font-size:23px;font-weight:700;margin-top:4px;letter-spacing:-.4px;line-height:1.25;font-variant-numeric:tabular-nums;color:#16213a}
+.kpi .s{font-size:11px;color:var(--tx2);margin-top:4px}
+
+/* ---------- 区块卡片 ---------- */
+section{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:17px 20px;margin-bottom:18px;box-shadow:var(--sh)}
+section h2{font-size:15px;font-weight:650;margin:0 0 14px;display:flex;justify-content:flex-start;align-items:center;gap:9px;flex-wrap:wrap;color:#16213a;padding-bottom:12px;border-bottom:1px solid var(--bd2);line-height:1.4}
+section h2::before{content:"";width:4px;height:15px;background:linear-gradient(180deg,#2f6fed,#1a56db);border-radius:3px;flex:0 0 auto}
+section h2 .hint{font-size:11px;color:var(--tx2);font-weight:400;line-height:1.5;margin-left:auto;text-align:right}
+section h2>span[style*="margin-left:auto"]{margin-left:auto}
+section h2 .fresh{margin-left:6px}
+
+/* ---------- 表格 ---------- */
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+.tscroll{overflow-x:auto;overflow-y:hidden;border-radius:8px}
+.tscroll>table{min-width:1080px}
+th,td{padding:9px 11px;text-align:left;border-bottom:1px solid var(--bd2);white-space:nowrap}
+th{color:#5b6675;font-weight:600;font-size:12px;position:sticky;top:0;background:#f7f9fc;z-index:1}
+th:first-child{border-top-left-radius:8px}
+th:last-child{border-top-right-radius:8px}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr:nth-child(even){background:#fbfcfe}
+tbody tr:hover{background:#f2f7ff}
+/* 国家表 & 全球站国家预算表：首两列(地区/国家)左对齐，其余全部居中 */
+#t_geo th:not(:nth-child(-n+2)),#t_geo td:not(:nth-child(-n+2)),
+#t_gb th:not(:first-child),#t_gb td:not(:first-child){text-align:center !important}
+#t_channel th:not(:first-child),#t_channel td:not(:first-child),
+#t_bc th:not(:first-child),#t_bc td:not(:first-child),
+#t_week th:not(:first-child),#t_week td:not(:first-child){text-align:center !important}
+#t_week tfoot td{border-top:2px solid var(--bd);font-weight:600;background:#f7f9fc}
+.bar{display:inline-block;height:8px;background:var(--ac2);border-radius:4px;vertical-align:middle}
+.pbar{display:inline-block;width:110px;height:8px;background:#e8ebf0;border-radius:4px;vertical-align:middle;overflow:hidden;margin-right:6px}
+.pbar>i{display:block;height:100%;background:linear-gradient(90deg,#2f6fed,#1a56db);border-radius:4px}
+.pwrap{display:inline-flex;align-items:center;gap:7px;justify-content:flex-end}
+.pwrap b{font-variant-numeric:tabular-nums;min-width:44px;text-align:right;font-weight:500}
+.url{max-width:340px;overflow:hidden;text-overflow:ellipsis;display:inline-block;vertical-align:middle}
+#t_geo tfoot td{position:sticky;background:#f8fafc;font-weight:600;box-shadow:0 -2px 0 var(--bd)}
+#t_geo tfoot tr:nth-child(1) td{bottom:34px}
+#t_geo tfoot tr:nth-child(2) td{bottom:0;background:#eef4fb}
+#t_geo tfoot td{height:34px}
+#t_bf tfoot td{position:sticky;bottom:0;background:#eef4fb;font-weight:600;box-shadow:0 -2px 0 var(--bd);height:34px}
+#t_url tfoot td{position:sticky;background:#f8fafc;font-weight:600;box-shadow:0 -2px 0 var(--bd)}
+#t_url tfoot tr:nth-child(1) td{bottom:34px}
+#t_url tfoot tr:nth-child(2) td{bottom:0;background:#eef4fb}
+#t_url tfoot td{height:34px}
+
+.pgbtn{padding:5px 12px;font-size:12px;margin:0 5px;border:1px solid #dce2ea;border-radius:8px;background:#fff;color:var(--ac);font-weight:500}
+.pgbtn:hover:not(:disabled){background:#eef3fd;border-color:var(--ac2)}
+.pgbtn:disabled{opacity:.4;cursor:default;color:var(--tx2)}
+a{color:var(--ac);text-decoration:none}
+a:hover{text-decoration:underline}
+.pill{font-size:11px;padding:2px 9px;border-radius:6px;background:#eef3ff;color:#1a56db;font-weight:500;display:inline-block}
+.mktag{font-size:10px;padding:1px 5px;margin-left:5px;border-radius:4px;background:#f3f4f6;color:#6b7280;font-weight:500;display:inline-block;vertical-align:1px}
+.sitetag{font-size:10px;padding:1px 5px;margin-left:5px;border-radius:4px;background:#eef3ff;color:#1a56db;font-weight:600;display:inline-block;vertical-align:1px}
+.more{color:var(--tx2);font-size:12px;text-align:center;padding-top:10px}
+
+/* ---------- 广告系列板块 ---------- */
+.camp-sum{margin-top:12px;padding:11px 14px;background:#f8fafd;border-radius:10px;font-size:12px;color:var(--tx2)}
+.camp-sum .sr{display:grid;grid-template-columns:74px repeat(5,minmax(0,1fr));gap:4px 14px;align-items:baseline;padding:3px 0}
+.camp-sum .sr+.sr{border-top:1px dashed var(--bd);margin-top:5px;padding-top:9px}
+.camp-sum .sr b{color:var(--tx);font-weight:600}
+.camp-sum .sr span{white-space:nowrap}
+.camp-sum .sr strong{color:#16213a;font-variant-numeric:tabular-nums;font-weight:650}
+#chart,#ctrend{width:100%}
+.page{display:none}.page.on{display:block}
+.camp-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.camp-grid section{margin-bottom:0}
+#t_camp th:not(:nth-child(-n+2)),#t_camp td:not(:nth-child(-n+2)){text-align:center !important}
+#t_camp th:nth-child(2),#t_camp td:nth-child(2){text-align:left !important}
+.quad{display:flex;gap:10px;flex-wrap:wrap}
+.quad .q{flex:1;min-width:130px;border:1px solid var(--bd);border-radius:11px;padding:12px 14px;background:#fafbfd}
+.quad .q .qt{font-size:12px;font-weight:600;margin-bottom:4px}
+.quad .q .qn{font-size:21px;font-weight:700;line-height:1.2}
+.quad .q .qd{font-size:11px;color:var(--tx2);margin-top:2px}
+.quad .q.good{background:#eaf6f0;border-color:#bfe3d2}.quad .q.good .qt{color:#0b7a5b}
+.quad .q.warn{background:#fdecea;border-color:#f2c4bf}.quad .q.warn .qt{color:#b81f1b}
+.quad .q.info{background:#eaf1fd;border-color:#c3d7f6}.quad .q.info .qt{color:#1a56db}
+.quad .q.mute{background:#f4f5f7}.quad .q.mute .qt{color:var(--tx2)}
+.chg{font-size:12px;font-weight:600}
+.chg.up{color:#C0392B}.chg.dn{color:#0F8A6B}.chg.flat{color:var(--tx2)}
+.usage{display:inline-block;min-width:52px;height:8px;background:#e8ebf0;border-radius:4px;overflow:hidden;vertical-align:middle;margin-right:5px}
+.usage>i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#2f6fed,#1a56db)}
+.usage>i.over{background:#D85A30}.usage>i.low{background:#B4B2A9}
+.camp-name{max-width:250px;overflow:hidden;text-overflow:ellipsis;display:inline-block;vertical-align:middle;white-space:nowrap}
+#t_csite th:not(:first-child),#t_csite td:not(:first-child),#t_ctype th:not(:first-child),#t_ctype td:not(:first-child){text-align:center !important}
+
+.filterbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 12px;padding:7px 11px;background:#f8fafd;border:none;border-radius:8px}
+.filterbar .hint{font-size:11px;color:var(--tx2);line-height:1.5;margin-right:auto;padding-right:8px}
+.filterbar select{padding:5px 9px;border-radius:7px;border:1px solid var(--bd);background:#fff}
+.filterbar select,.filterbar label{font-size:12px}
+.filterbar label{display:inline-flex;align-items:center;gap:4px;color:var(--tx2);cursor:pointer}
+/* ---------- 重点链接（市场 / 品类胶囊筛选） ---------- */
+.kl-bar{display:flex;flex-direction:column;gap:9px;margin:0 0 15px;padding:11px 13px;background:#f8fafd;border-radius:11px}
+.kl-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.kl-row+.kl-row{padding-top:9px;border-top:1px dashed #e4e9f1}
+.kl-lbl{font-size:12px;font-weight:600;color:var(--tx2);min-width:38px}
+.kl-tip{font-size:11px;color:var(--tx3);margin-left:2px}
+.chips{display:inline-flex;flex-wrap:wrap;gap:2px;background:#eef1f6;border-radius:10px;padding:3px}
+.chips button{border:0;background:transparent;border-radius:8px;padding:5px 12px;font-size:12.5px;color:#4b5563;font-weight:500;display:inline-flex;align-items:center;gap:7px;line-height:1.5;white-space:nowrap;transition:background .14s,color .14s,box-shadow .14s}
+.chips button:hover{background:#e3e8f1;color:#16213a}
+.chips button.on{background:#fff;color:#16213a;font-weight:650;box-shadow:0 1px 3px rgba(16,24,40,.15)}
+.chips button .cnt{font-size:11px;color:var(--tx3);font-weight:500;font-variant-numeric:tabular-nums}
+.chips button.on .cnt{color:var(--ac);font-weight:600}
+.chips button.zero{color:#9aa3b2}
+.chips button.zero .cnt{color:#c2c8d2}
+#t_kl th,#t_kl td{padding:9px 9px}
+#t_kl tfoot td{position:sticky;bottom:0;background:#eef4fb;font-weight:600;box-shadow:0 -2px 0 var(--bd)}
+#t_kl tr.off td{color:#a3abb8}
+#t_kl .mk{font-weight:600;color:#16213a}
+.kl-note{font-size:11.5px;color:var(--tx2);line-height:1.75;padding-top:11px;margin-top:12px;border-top:1px dashed var(--bd2)}
+.kl-note b{color:#16213a;font-weight:600}
+/* ---------- 重点产品周报 ---------- */
+.pw-bar{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin-bottom:16px;background:#f7f9fc;border:1px solid var(--bd2);border-radius:11px;padding:12px 14px}
+.pw-bar .fld{display:flex;flex-direction:column;gap:5px}
+.pw-bar .fld label{font-size:11px;color:var(--tx2);font-weight:600}
+.pw-bar select,.pw-bar input{border:1px solid #dce2ea;border-radius:8px;padding:7px 10px;font-size:13px;background:#fff;color:var(--tx);min-width:130px}
+.pw-group{border:1px solid var(--bd);border-radius:12px;background:#fff;margin-bottom:18px;overflow:hidden;box-shadow:var(--sh)}
+.pw-group>h3{margin:0;padding:12px 16px;font-size:15px;background:linear-gradient(90deg,#eef3fd,#fff);border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-weight:650;color:#16213a}
+.pw-group>h3 small{font-weight:400;font-size:12px;color:var(--tx2)}
+.pw-prod{padding:14px 16px;border-bottom:1px solid #edf0f5}
+.pw-prod:last-child{border-bottom:0}
+.pw-prod>h4{margin:0 0 9px;font-size:14px;font-weight:650;display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#16213a}
+.pw-prod>h4 .tag{font-size:11px;font-weight:500;color:#1a56db;background:#eef3ff;border-radius:6px;padding:2px 9px}
+.pw-table{width:100%;border-collapse:collapse;font-size:13px}
+.pw-table th,.pw-table td{border-bottom:1px solid #edf0f5;padding:8px 9px;text-align:right;white-space:nowrap}
+.pw-table th:first-child,.pw-table td:first-child{text-align:left;font-weight:500}
+.pw-table thead th{font-size:12px;color:#5b6675;font-weight:600;background:#f7f9fc;border-bottom:1px solid var(--bd)}
+.pw-table tbody tr:hover{background:#f2f7ff}
+.pw-table tr.wow td{border-top:2px solid #dfe6f2;font-weight:600;background:#eff4fd;color:#16213a}
+.pw-table .empty{color:#b4b2a9}
+.pw-note{font-size:12px;color:var(--tx2);padding:10px 16px;background:#f7f9fc;border-top:1px solid var(--bd);line-height:1.65}
+.pw-up{color:#C0392B}.pw-dn{color:#0F8A6B}.pw-flat{color:var(--tx2)}
+.pw-wrap{overflow-x:auto}
+.roas-good{color:#0F6E56;font-weight:600}.roas-mid{color:#BA7517;font-weight:600}.roas-low{color:#A32D2D;font-weight:600}
+@media(max-width:1100px){.camp-grid{grid-template-columns:1fr}}
+@media(max-width:860px){body{flex-direction:column}aside{width:100%;height:auto;position:static;flex-direction:row;align-items:center;flex-wrap:wrap}aside .logo{border-bottom:0;border-right:1px solid rgba(255,255,255,.08);padding:12px 16px}nav{flex-direction:row;flex-wrap:wrap;padding:8px;gap:2px}nav button{height:auto;padding:8px 11px;font-size:13px;width:auto}nav button .ico{width:auto}aside .foot{display:none}main{padding:14px}.hdr-right{margin-left:0}header{gap:8px}.dategrp{border-left:0;padding-left:0}.url{max-width:150px}}
+
+@media (max-width:1420px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}#t_kl{min-width:1120px}#t_kl th,#t_kl td{padding:8px 5px}#t_kl .pill{padding:2px 6px}#kl_cat button,#kl_site button{padding:5px 8px;font-size:12px;gap:5px}#kl_market button{padding:5px 9px}}
+@media (max-width:980px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<aside>
+  <div class="logo">📊 消耗监测<small>Google Ads · 6 账户</small></div>
+  <nav id="nav">
+    <button data-p="p_account" class="on"><span class="ico">👤</span>账户数据</button>
+    <button data-p="p_campaign"><span class="ico">📈</span>广告系列消耗</button>
+    <button data-p="p_product"><span class="ico">📦</span>重点产品周报</button>
+    <button data-p="p_shopify"><span class="ico">🏪</span>店铺销售</button>
+    <button data-p="p_geo"><span class="ico">🌍</span>国家/地区消耗</button>
+    <button data-p="p_url"><span class="ico">🔗</span>落地页消耗</button>
+    <button data-p="p_kw"><span class="ico">🔑</span>关键词消耗</button>
+  </nav>
+  <div class="foot"><b>SUNLU 广告数据中心</b><br>本地存档 · USD 计价</div>
+</aside>
+<main>
+<header>
+  <div class="hrow">
+    <div class="sitebox toolgrp">
+      <span class="glabel">站点</span>
+      <div class="seg site" id="sites"></div>
+    </div>
+  </div>
+  <div class="hrow">
+    <div class="toolgrp dategrp"><span class="glabel">日期</span>
+      <div class="seg range" id="range">
+        <button data-v="today">今日</button>
+        <button data-v="yesterday">昨日</button>
+        <button data-v="7" class="on">近7天</button>
+        <button data-v="30">近30天</button>
+        <button data-v="90">近90天</button>
+        <button data-v="month">本月</button>
+        <button data-v="lastmonth">上月</button>
+      </div>
+      <span class="daterange"><input type="date" id="start"><span class="tilde">~</span><input type="date" id="end"></span>
+      <button class="querybtn" id="query" title="仅按当前日期/站点重新加载已抓取的数据，不消耗 API">🔍 查询</button>
+    </div>
+    <div class="hdr-right">
+      <span class="refreshinfo" id="refreshinfo"></span>
+      <button class="warn" id="refresh" title="从 Google Ads 重新抓取数据（消耗 API 配额）">🔄 立即刷新数据</button>
+    </div>
+  </div>
+</header>
+
+<div class="page on" id="p_account">
+  <section>
+    <h2><span>账户预算与消耗进度 <span class="fresh" id="freshness"></span></span> <span class="hint">预算为启用中每日预算合计 · 当日时间进度按北京时间 24 小时制 · 每轮数据刷新时同步更新预算</span></h2>
+    <table id="t_budget"><thead><tr><th>账户</th><th class="num">今日预算</th><th class="num">今日消耗</th><th class="num">消耗进度</th><th class="num">当日时间进度</th><th>状态</th></tr></thead><tbody></tbody></table>
+  </section>
+  <div class="kpis" id="kpis"></div>
+  <section>
+    <h2>日数据趋势 <span class="hint">柱=消耗与转化价值（金额）· 折线=ROAS · 三指标各自独立刻度，悬停看真实值</span></h2>
+    <svg id="chart" viewBox="0 0 1200 260" preserveAspectRatio="none" height="260"></svg>
+  </section>
+  <section>
+    <h2>广告类型消耗 <span class="hint">按 campaign 类型拆分</span></h2>
+    <table id="t_channel"><thead><tr><th>类型</th><th class="num">预算</th><th class="num">消耗</th><th class="num">占比</th><th class="num">展示</th><th class="num">点击</th><th class="num">CTR</th><th class="num">CPC</th><th class="num">转化</th><th class="num">ROAS</th></tr></thead><tbody></tbody></table>
+  </section>
+  <section>
+    <h2>各站点广告类型预算
+    </h2>
+  <div class="filterbar">
+        <span class="hint">启用中系列每日预算 · 占比为该类型占账户总预算的比例 · 按系列名分类</span>
+        <select id="bc_filter"><option value="all">全部广告</option><option value="conv">转化广告</option><option value="traffic">流量广告</option></select>
+  </div>
+    <table id="t_bc"><thead></thead><tbody></tbody></table>
+  </section>
+  <section>
+    <h2>各站点每周投放预算
+    </h2>
+  <div class="filterbar">
+        <span class="hint">按广告系列投放时间（ad schedule）汇总 · 占比为当天预算占该站点满额日预算 · 未设置投放时段视为每天投放</span>
+        <select id="week_filter"><option value="all">全部广告</option><option value="conv">转化广告</option><option value="traffic">流量广告</option></select>
+  </div>
+    <table id="t_week"><thead></thead><tbody></tbody><tfoot></tfoot></table>
+  </section>
+</div>
+
+<div class="page" id="p_campaign">
+  <section>
+    <h2>广告系列总览 <span class="fresh" id="cfresh"></span>
+    </h2>
+  <div class="filterbar">
+        <span class="hint">含启用中 + 区间内有消耗的未启用系列 · 消耗/转化为所选区间真实数据 · 点表头排序</span>
+        <select id="c_site"><option value="all">全部站点</option></select>
+        <select id="c_channel"><option value="all">全部类型</option></select>
+        <select id="c_goal">
+          <option value="all">全部目标</option>
+          <option value="转化广告">转化广告</option>
+          <option value="流量广告">流量广告</option>
+          <option value="其他">其他</option>
+        </select>
+        <select id="c_status">
+          <option value="spend">有消耗（默认）</option>
+          <option value="all">全部启用系列</option>
+          <option value="nospend">无消耗</option>
+        </select>
+  </div>
+    <div class="kpis" id="c_kpis"></div>
+    <table id="t_camp"><thead><tr>
+      <th>站点</th><th>广告系列</th><th>类型</th><th class="num">日预算</th><th class="num">消耗</th>
+      <th class="num">预算执行</th><th class="num">环比</th><th class="num">展示</th><th class="num">点击</th>
+      <th class="num">CTR</th><th class="num">CPC</th><th class="num">转化</th><th class="num">CPA</th><th class="num">ROAS</th><th class="num">活跃天数</th>
+    </tr></thead><tbody></tbody></table>
+    <div class="camp-sum" id="camp_sum"></div>
+    <div class="more" id="camp_more"></div>
+  </section>
+
+  <div class="camp-grid">
+    <section>
+      <h2>各站点系列对比 <span class="hint">按转化/流量拆分 · 系列数 / 消耗 / 执行率 / ROAS</span></h2>
+      <table id="t_csite"><thead><tr><th>站点</th><th>目标</th><th class="num">系列数</th><th class="num">消耗</th><th class="num">日预算合计</th><th class="num">执行率</th><th class="num">ROAS</th></tr></thead><tbody></tbody></table>
+    </section>
+    <section>
+      <h2>广告类型分布 <span class="hint">类型 × 转化/流量 · 消耗与占比</span></h2>
+      <table id="t_ctype"><thead><tr><th>类型</th><th>目标</th><th class="num">系列数</th><th class="num">消耗</th><th class="num">占比</th><th class="num">ROAS</th></tr></thead><tbody></tbody></table>
+    </section>
+  </div>
+
+  <section>
+    <h2>消耗 Top 10 与环比 <span class="hint">红↑涨 绿↓跌 · 环比 = 所选区间往前推等长时间</span></h2>
+    <table id="t_ctop"><thead><tr><th>#</th><th>站点</th><th>广告系列</th><th class="num">本期消耗</th><th class="num">上期消耗</th><th class="num">变化</th><th class="num">ROAS</th></tr></thead><tbody></tbody></table>
+  </section>
+
+  <section>
+    <h2>转化效率象限 <span class="hint">按消耗高低 × ROAS 达标(≥1)分层 · 快速定位该加码/该砍的系列</span></h2>
+    <div class="quad" id="c_quad"></div>
+  </section>
+
+  <section>
+    <h2>系列消耗趋势 <span class="hint">点上方总览表任意系列名查看逐日曲线</span>
+      <span style="margin-left:auto;font-size:13px;color:var(--tx2)" id="ctrend_name">未选择系列</span>
+    </h2>
+    <svg id="ctrend" viewBox="0 0 1200 200" preserveAspectRatio="none"></svg>
+  </section>
+
+  <section>
+    <h2>有消耗但未在启用名单 <span class="hint">近期有消耗记录、但当前预算文件未列为启用 · 多为历史停投系列；<b>已并入上方「广告系列总览」统一统计</b>，此处单列便于单独排查</span></h2>
+    <table id="t_cextra"><thead><tr><th>站点</th><th>广告系列</th><th>类型</th><th class="num">消耗</th><th class="num">转化</th><th class="num">ROAS</th><th class="num">最近消耗</th></tr></thead><tbody></tbody></table>
+    <div class="more" id="cextra_more"></div>
+  </section>
+</div>
+
+<div class="page" id="p_product">
+  <section>
+    <h2>重点产品周报 <span class="hint">工程材料/树脂按命名区分，AMS heater 按产品链接抓取 · 全球站细分 US/EU/CA/AU · 数据来自 Google Ads</span></h2>
+    <div class="pw-bar">
+      <div class="fld"><label>站点</label><select id="pw_site"></select></div>
+      <div class="fld"><label>统计范围</label><select id="pw_scope">
+        <option value="0">全部系列</option><option value="1">仅启用中系列</option>
+      </select></div>
+      <div class="fld"><label>指标</label><select id="pw_metric">
+        <option value="all">广告和销售额</option><option value="ads">仅广告</option><option value="sales">仅销售额</option>
+      </select></div>
+      <div class="fld"><label>展示周数</label><select id="pw_weeks">
+        <option value="4">4 周</option><option value="5" selected>5 周</option><option value="6">6 周</option><option value="8">8 周</option>
+      </select></div>
+      <div class="fld"><label>最近一周的周一</label><input type="date" id="pw_anchor"></div>
+    </div>
+    <div id="pw_content"><div class="hint">加载中…</div></div>
+  </section>
+</div>
+
+<div class="page" id="p_shopify">
+  <section>
+    <h2>店铺销售周报 <span class="hint">来自 Shopify 店铺订单（销售额/订单数，统一换算 USD）· 全球站按国家拆 US/EU/CA/AU · Google ACOS = Google消耗 ÷ 店铺净销售额（百分比，越低越好；仅 Google Ads 投放口径，不含 Facebook 等其他渠道）</span></h2>
+    <div class="pw-bar">
+      <div class="fld"><label>站点</label><select id="sp_site"></select></div>
+      <div class="fld"><label>展示周数</label><select id="sp_weeks">
+        <option value="4">4 周</option><option value="5" selected>5 周</option><option value="6">6 周</option><option value="8">8 周</option>
+      </select></div>
+      <div class="fld"><label>最近一周的周一</label><input type="date" id="sp_anchor"></div>
+    </div>
+    <div id="sp_content"><div class="hint">加载中…</div></div>
+  </section>
+</div>
+
+<div class="page" id="p_geo">
+  <section>
+    <h2>国家/地区消耗
+    </h2>
+  <div class="filterbar">
+        <span class="hint">按用户所在国家 · 点表头排序 · 环比的"上期"=往前推等长时间</span>
+        <label style="display:flex;align-items:center;gap:4px;font-size:12px;color:var(--tx2);cursor:pointer"><input type="checkbox" id="geo_compare"> 环比对比</label>
+        <select id="geo_goal"><option value="all">全部广告</option><option value="conv">转化广告</option><option value="traffic">流量广告</option></select>
+        <select id="geo_region"></select>
+  </div>
+    <table id="t_geo"><thead></thead><tbody></tbody><tfoot></tfoot></table>
+    <div class="more" id="geo_more"></div>
+  </section>
+  <section>
+    <h2>全球站国家预算
+    </h2>
+  <div class="filterbar">
+        <span class="hint">按系列名归属国家（含 us→美国 / eu→欧洲 / ca→加拿大 / au→澳大利亚）· 占比为占该账户总预算比例 · 仅启用中系列</span>
+        <select id="gb_filter"><option value="all">全部广告</option><option value="conv">转化广告</option><option value="traffic">流量广告</option></select>
+  </div>
+    <table id="t_gb"><thead></thead><tbody></tbody></table>
+  </section>
+</div>
+
+<div class="page" id="p_url">
+  <section>
+    <h2>重点产品链接消耗 <span class="hint" id="kl_hint">全球站重点链接 · 市场按广告系列名区分（含 us→美国 / eu→欧洲）· Search + PMax 资产组合计</span></h2>
+    <div class="kl-bar">
+      <div class="kl-row" id="kl_site_row">
+        <span class="kl-lbl">站点</span>
+        <div class="chips" id="kl_site"></div>
+        <span class="kl-tip">各站点独立统计，不跨站合并</span>
+      </div>
+      <div class="kl-row" id="kl_market_row">
+        <span class="kl-lbl">全球站市场</span>
+        <div class="chips" id="kl_market"></div>
+        <span class="kl-tip">再次点击已选市场可恢复全球站合计</span>
+      </div>
+      <div class="kl-row">
+        <span class="kl-lbl">品类</span>
+        <div class="chips" id="kl_cat"></div>
+      </div>
+    </div>
+    <div class="kpis" id="kl_kpis"></div>
+    <div class="pw-wrap"><table id="t_kl"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
+    <div class="kl-note" id="kl_note"></div>
+  </section>
+  <section>
+    <h2>黑五网一链接花费 <span class="hint">按活动归属聚合 · 点击名称跳转落地页</span>
+    </h2>
+  <div class="filterbar">
+        <label style="display:flex;align-items:center;gap:4px;font-size:12px;color:var(--tx2);cursor:pointer"><input type="checkbox" id="bf_compare"> 环比对比</label>
+  </div>
+    <table id="t_bf"><thead></thead><tbody></tbody><tfoot></tfoot></table>
+  </section>
+  <section>
+    <h2>落地页消耗明细 <span class="hint">按 系列 × Final URL · 含 PMax 资产组</span></h2>
+    <div class="filterbar">
+      <span class="hint">启用资产组全展示，关闭仅显有消耗</span>
+      <select id="fu_site"></select>
+      <select id="fu_channel"></select>
+      <select id="fu_campaign"></select>
+    </div>
+    <div class="tscroll"><table id="t_url"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
+    <div class="more" id="url_more"></div>
+  </section>
+</div>
+
+<div class="page" id="p_kw">
+  <section>
+    <h2>关键词消耗 <span class="hint">仅 Search 系列账户 · 按关键词</span></h2>
+    <table id="t_kw"><thead><tr><th>关键词</th><th>匹配</th><th>广告组</th><th class="num">消耗</th><th class="num">展示</th><th class="num">点击</th><th class="num">CTR</th><th class="num">CPC</th><th class="num">转化</th><th class="num">CPA</th></tr></thead><tbody></tbody></table>
+    <div class="more" id="kw_more"></div>
+  </section>
+  <section>
+    <h2>搜索词报告 <span class="hint">实际触发的搜索词 · 每天 Top 500</span></h2>
+    <table id="t_st"><thead><tr><th>搜索词</th><th>广告组</th><th>系列</th><th class="num">消耗</th><th class="num">展示</th><th class="num">点击</th><th class="num">CTR</th><th class="num">CPC</th><th class="num">转化</th></tr></thead><tbody></tbody></table>
+    <div class="more" id="st_more"></div>
+  </section>
+</div>
+</main>
+
+<script>
+const CHN = {"SEARCH":"Search","PERFORMANCE_MAX":"PMax","DEMAND_GEN":"Demand Gen","SHOPPING":"Shopping","DISPLAY":"Display","VIDEO":"Video","MULTI_CHANNEL":"多渠道","UNKNOWN":"未知","APP":"App"};
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+const fmt = n => n==null?"-":Number(n).toLocaleString("en-US",{maximumFractionDigits:2});
+const usd = n => n==null?"-":"$"+Number(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+
+// 侧边导航
+document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("#nav button").forEach(x=>x.classList.remove("on"));
+  b.classList.add("on");
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("on"));
+  document.getElementById(b.dataset.p).classList.add("on");
+});
+
+// 日期用本地(北京)时区，避免 toISOString 的 UTC 偏移
+function ymd(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
+let curAccount = "all";
+let accountsMeta = {};          // 账户 id -> 名称，用于判断当前站点
+function curSite(){
+  if(curAccount==="all") return "ALL";
+  const n = accountsMeta[curAccount] || "";
+  if(n.includes("全球")) return "GLOBAL";
+  if(n.includes("德国")) return "DE";
+  if(n.includes("英国")) return "UK";
+  if(n.includes("法国")) return "FR";
+  if(n.includes("意大利")) return "IT";
+  return "GLOBAL";
+}
+let range = {start:"", end:""};
+
+function setRange(v){
+  const today = new Date();
+  if(v==="today"){ range.start = range.end = ymd(today); }
+  else if(v==="yesterday"){ range.start = range.end = ymd(new Date(Date.now()-864e5)); }
+  else if(v==="month"){
+    range.start = ymd(new Date(today.getFullYear(), today.getMonth(), 1));
+    range.end = ymd(today);
+  }
+  else if(v==="lastmonth"){
+    range.start = ymd(new Date(today.getFullYear(), today.getMonth()-1, 1));
+    range.end = ymd(new Date(today.getFullYear(), today.getMonth(), 0));
+  }
+  else { range.end = ymd(today); range.start = ymd(new Date(Date.now()-(Number(v)-1)*864e5)); }
+}
+function syncRangeBtn(v){
+  document.querySelectorAll("#range button").forEach(b=>b.classList.toggle("on", b.dataset.v===v));
+}
+setRange("7");
+$("#start").value = range.start; $("#end").value = range.end;
+// 筛选变更后只标记待查询，不立即加载；点"查询"按钮才应用（不消耗 API）
+function markDirty(){
+  const q=$("#query");
+  q.classList.remove("done"); q.classList.add("pending");
+  q.textContent="🔍 查询（有更新）";
+}
+$("#query").onclick = async ()=>{
+  const q=$("#query");
+  if(q.classList.contains("loading")) return;   // 防重复点击
+  q.classList.remove("pending","done"); q.classList.add("loading");
+  q.disabled=true; q.textContent="⏳ 查询中…";
+  try{
+    await load();
+    q.classList.remove("loading"); q.classList.add("done");
+    q.textContent="✓ 已查询";
+    setTimeout(()=>{ if(!q.classList.contains("pending")){ q.classList.remove("done"); q.textContent="🔍 查询"; } }, 2000);
+  }catch(e){
+    q.classList.remove("loading"); q.classList.add("pending");
+    q.textContent="🔍 查询（失败，重试）";
+    console.error("查询失败",e);
+  }finally{ q.disabled=false; }
+};
+$("#range").addEventListener("click",e=>{
+  const b = e.target.closest("button[data-v]");
+  if(!b) return;
+  syncRangeBtn(b.dataset.v);
+  setRange(b.dataset.v);
+  $("#start").value = range.start; $("#end").value = range.end;
+  markDirty();
+});
+// 手动改日期 => 取消分段按钮选中态
+$("#start").addEventListener("change",()=>{range.start=$("#start").value;syncRangeBtn("");markDirty()});
+$("#end").addEventListener("change",()=>{range.end=$("#end").value;syncRangeBtn("");markDirty()});
+
+// 站点按钮组：各账户 + 全部站点
+fetch("/api/meta").then(r=>r.json()).then(d=>{
+  const box = $("#sites");
+  (d.accounts||[]).forEach(a=>{accountsMeta[a.id]=a.name;});
+  const mk = (val,label)=>{
+    const b = document.createElement("button");
+    b.textContent = label; b.dataset.v = val;
+    if(val==="all") b.classList.add("on");
+    b.onclick = ()=>{
+      box.querySelectorAll("button").forEach(x=>x.classList.remove("on"));
+      b.classList.add("on"); curAccount = val; markDirty();
+    };
+    box.appendChild(b);
+  };
+  const order = ["全球","德国","英国","法国","意大利"];
+  const sorted = [...d.accounts].sort((a,b)=>{
+    const ia = order.findIndex(k=>a.name.includes(k)), ib = order.findIndex(k=>b.name.includes(k));
+    return (ia<0?9:ia)-(ib<0?9:ib);
+  });
+  sorted.forEach(a=>mk(a.id, a.name));
+  mk("all","全部站点");
+});
+
+const qs = m => `/api/data?module=${m}&account=${curAccount}&start=${range.start}&end=${range.end}`;
+
+function kpiCard(l,v,s){return `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s||""}</div></div>`}
+
+function renderKpis(k){
+  $("#kpis").innerHTML =
+    kpiCard("总消耗", usd(k.cost), "USD") +
+    kpiCard("点击", fmt(k.clicks), `CTR ${k.ctr}% · CPC ${usd(k.cpc)}`) +
+    kpiCard("展示", fmt(k.impressions)) +
+    kpiCard("转化", fmt(k.conversions), `CPA ${usd(k.cpa)}`) +
+    kpiCard("转化价值", usd(k.conv_value)) +
+    kpiCard("ROAS", k.roas==0?"-":k.roas.toFixed(2), k.roas>=1?'<span class="pos">达标（转化价值÷消耗）</span>':'<span class="neg">待优化（转化价值÷消耗）</span>');
+}
+
+function renderBudget(bd){
+  const tp = bd.time_progress || 0;
+  const sel = curAccount;
+  const bar = (p, danger) => {
+    const w = Math.min(p*100,100);
+    return `<span class="pwrap"><span class="pbar"><i style="width:${w}%;background:${danger?'#A32D2D':'#0F6E56'}"></i></span><b>${(p*100).toFixed(1)}%</b></span>`;
+  };
+  const rows = bd.records.map(r=>{
+    const sp = r.spend_progress;
+    const over = sp!=null && sp>tp; // 消耗进度超过时间进度 = 超耗风险
+    const hl = sel===r.account_id ? ' style="background:#eef4fb;font-weight:600"' : "";
+    return `<tr${hl}><td>${r.account_name}</td>
+      <td class="num">${usd(r.budget)}</td>
+      <td class="num">${usd(r.cost_today)}</td>
+      <td class="num">${sp==null?"-":bar(sp,over)}</td>
+      <td class="num">${bar(tp,false)}</td>
+      <td>${sp==null?'<span style="color:var(--tx2)">无预算数据</span>':(over?'<span style="color:var(--warn)">超前消耗</span>':'<span style="color:var(--ok)">正常</span>')}</td></tr>`;
+  }).join("");
+  const totB = bd.records.reduce((s,r)=>s+(r.budget||0),0);
+  const totC = bd.records.reduce((s,r)=>s+(r.cost_today||0),0);
+  $("#t_budget tbody").innerHTML = rows +
+    `<tr style="font-weight:600;border-top:2px solid var(--bd)"><td>合计</td><td class="num">${usd(totB)}</td><td class="num">${usd(totC)}</td><td class="num">${bar(totB?totC/totB:0, totB&&totC/totB>tp)}</td><td class="num">${bar(tp,false)}</td><td></td></tr>`;
+}
+
+let lastBC = [];
+
+function renderBudgetChannel(){
+  const f = $("#bc_filter").value;
+  let recs = lastBC;
+  if(f==="conv") recs = recs.filter(r=>(r.campaign_name||"").includes("转化"));
+  if(f==="traffic") recs = recs.filter(r=>(r.campaign_name||"").includes("流量"));
+  if(!recs.length){
+    $("#t_bc thead").innerHTML = "";
+    $("#t_bc tbody").innerHTML = `<tr><td style="color:var(--tx2)">暂无预算数据（点击"立即刷新数据"抓取）</td></tr>`;
+    return;
+  }
+  // 列顺序与站点按钮一致：全球-old/new、德、英、法、意
+  const order = ["全球","德国","英国","法国","意大利"];
+  const accs = [...new Map(recs.map(r=>[r.account_id,r])).values()]
+    .sort((a,b)=>{const ia=order.findIndex(k=>a.account_name.includes(k)),ib=order.findIndex(k=>b.account_name.includes(k));return (ia<0?9:ia)-(ib<0?9:ib)});
+  const accTotals = {};
+  recs.forEach(r=>accTotals[r.account_id]=(accTotals[r.account_id]||0)+r.budget_micros/1e6);
+  // 行=广告类型（按合计预算降序），列=站点
+  const chanTotals = {};
+  recs.forEach(r=>chanTotals[r.channel]=(chanTotals[r.channel]||0)+r.budget_micros/1e6);
+  const chans = Object.keys(chanTotals).sort((a,b)=>chanTotals[b]-chanTotals[a]);
+  const cell = {};
+  recs.forEach(r=>{
+    const k = r.account_id+"|"+r.channel;
+    cell[k] = (cell[k]||0) + r.budget_micros/1e6;
+  });
+  const grandTotal = accs.reduce((s,a)=>s+(accTotals[a.account_id]||0),0);
+  const fmtCell = (v, accTotal) => v ? `${usd(v)} <span style="color:var(--tx2);font-size:11px">(${accTotal?(v/accTotal*100).toFixed(1):"0"}%)</span>` : '<span style="color:#c3c9d2">-</span>';
+  $("#t_bc thead").innerHTML = `<tr><th>广告类型</th>${accs.map(a=>`<th class="num">${a.account_name}</th>`).join("")}<th class="num">合计</th></tr>`;
+  $("#t_bc tbody").innerHTML = chans.map(ch=>
+    `<tr><td><span class="pill">${CHN[ch]||ch}</span></td>${accs.map(a=>`<td class="num">${fmtCell(cell[a.account_id+"|"+ch], accTotals[a.account_id])}</td>`).join("")}<td class="num"><b>${fmtCell(chanTotals[ch], grandTotal)}</b></td></tr>`
+  ).join("") +
+  `<tr style="font-weight:600;border-top:2px solid var(--bd)"><td>合计</td>${accs.map(a=>`<td class="num">${usd(accTotals[a.account_id]||0)} <span style="color:var(--tx2);font-size:11px">(100%)</span></td>`).join("")}<td class="num">${usd(grandTotal)}</td></tr>`;
+}
+$("#bc_filter").addEventListener("change", renderBudgetChannel);
+
+// ===== 各站点每周投放预算：行=周一~周日，列=站点 =====
+let lastWeek = {records:[], has_schedule:false};
+function renderWeeklyBudget(){
+  const f = $("#week_filter").value;
+  const recs = (lastWeek.records || []).filter(r=>(r.kind||"all")===f);
+  const t = $("#t_week");
+  if(!recs.length){
+    t.querySelector("thead").innerHTML = "";
+    t.querySelector("tbody").innerHTML = `<tr><td style="color:var(--tx2)">暂无预算数据（点击"立即刷新数据"抓取）</td></tr>`;
+    t.querySelector("tfoot").innerHTML = "";
+    return;
+  }
+  const order = ["全球","德国","英国","法国","意大利"];
+  const accs = [...new Map(recs.map(r=>[r.account_id,r])).values()]
+    .sort((a,b)=>{const ia=order.findIndex(k=>a.account_name.includes(k)),ib=order.findIndex(k=>b.account_name.includes(k));return (ia<0?9:ia)-(ib<0?9:ib)});
+  const days = ["周一","周二","周三","周四","周五","周六","周日"];
+  const cell = {}, full = {}, names = {};
+  recs.forEach(r=>{ cell[r.day+"|"+r.account_id]=r.budget; full[r.account_id]=r.full_budget; names[r.account_id]=r.account_name; });
+  const grandFull = accs.reduce((s,a)=>s+(full[a.account_id]||0),0);
+  const fmtCell = (v, base) => v ? `${usd(v)} <span style="color:var(--tx2);font-size:11px">(${base?(v/base*100).toFixed(1):"0"}%)</span>` : '<span style="color:#c3c9d2">-</span>';
+  t.querySelector("thead").innerHTML = `<tr><th>星期</th>${accs.map(a=>`<th class="num">${a.account_name}</th>`).join("")}<th class="num">合计</th></tr>`;
+  t.querySelector("tbody").innerHTML = days.map(d=>{
+    const lineTotal = accs.reduce((s,a)=>s+(cell[d+"|"+a.account_id]||0),0);
+    return `<tr><td><b>${d}</b></td>${accs.map(a=>`<td class="num">${fmtCell(cell[d+"|"+a.account_id], full[a.account_id])}</td>`).join("")}<td class="num"><b>${fmtCell(lineTotal, grandFull)}</b></td></tr>`;
+  }).join("");
+  t.querySelector("tfoot").innerHTML = `<tr><td>满额日预算（合计）</td>${accs.map(a=>`<td class="num">${usd(full[a.account_id]||0)} <span style="color:var(--tx2);font-size:11px">(100%)</span></td>`).join("")}<td class="num">${usd(grandFull)}</td></tr>`;
+}
+$("#week_filter").addEventListener("change", renderWeeklyBudget);
+
+// ===== 全球站国家预算：系列名含 us/eu/ca/au 归属国家 =====
+const GB_MAP = [["us","美国"],["eu","欧洲"],["ca","加拿大"],["au","澳大利亚"]];
+
+function renderGlobalBudget(){
+  const f = $("#gb_filter").value;
+  let recs = lastBC.filter(r=>(r.account_name||"").includes("全球"));
+  if(f==="conv") recs = recs.filter(r=>(r.campaign_name||"").includes("转化"));
+  if(f==="traffic") recs = recs.filter(r=>(r.campaign_name||"").includes("流量"));
+  if(!recs.length){
+    $("#t_gb thead").innerHTML = "";
+    $("#t_gb tbody").innerHTML = `<tr><td style="color:var(--tx2)">暂无全球站预算数据（点击"立即刷新数据"抓取）</td></tr>`;
+    return;
+  }
+  // 账户列（固定顺序：全球-old、全球-new）
+  const accs = [...new Map(recs.map(r=>[r.account_id,r])).values()]
+    .sort((a,b)=>a.account_name.localeCompare(b.account_name));
+  const accTotals = {};
+  recs.forEach(r=>accTotals[r.account_id]=(accTotals[r.account_id]||0)+r.budget_micros/1e6);
+  // 归属国家：系列名小写后按 us→eu→ca→au 顺序首个命中
+  const grp = {}; // region -> account_id -> $
+  recs.forEach(r=>{
+    const nm = (r.campaign_name||"").toLowerCase();
+    const hit = GB_MAP.find(([k])=>nm.includes(k));
+    const region = hit? hit[1] : "未归类";
+    grp[region] = grp[region]||{};
+    grp[region][r.account_id] = (grp[region][r.account_id]||0) + r.budget_micros/1e6;
+  });
+  const rowTotals = {};
+  for(const region in grp) rowTotals[region] = Object.values(grp[region]).reduce((s,v)=>s+v,0);
+  const regions = Object.keys(rowTotals).sort((a,b)=>{
+    if(a==="未归类") return 1; if(b==="未归类") return -1;
+    return rowTotals[b]-rowTotals[a];
+  });
+  const grand = accs.reduce((s,a)=>s+(accTotals[a.account_id]||0),0);
+  const fmtCell = (v, accTotal) => v? `${usd(v)} <span style="color:var(--tx2);font-size:11px">(${accTotal?(v/accTotal*100).toFixed(1):"0"}%)</span>` : '<span style="color:#c3c9d2">-</span>';
+  $("#t_gb thead").innerHTML = `<tr><th>国家</th>${accs.map(a=>`<th class="num">${a.account_name}</th>`).join("")}<th class="num">合计</th></tr>`;
+  $("#t_gb tbody").innerHTML = regions.map(rg=>
+    `<tr><td><span class="pill">${rg}</span></td>` +
+    accs.map(a=>`<td class="num">${fmtCell(grp[rg][a.account_id], accTotals[a.account_id])}</td>`).join("") +
+    `<td class="num"><b>${fmtCell(rowTotals[rg], grand)}</b></td></tr>`
+  ).join("") +
+  `<tr style="font-weight:600;border-top:2px solid var(--bd)"><td>合计</td>` +
+  accs.map(a=>`<td class="num">${usd(accTotals[a.account_id]||0)} <span style="color:var(--tx2);font-size:11px">(100%)</span></td>`).join("") +
+  `<td class="num">${usd(grand)}</td></tr>`;
+}
+$("#gb_filter").addEventListener("change", renderGlobalBudget);
+
+let geoRows = [], geoPrevRows = [], geoSort = {key:"cost", dir:-1};
+let geoRegion = "all", geoGoal = "all", geoPage = 1, geoCompare = false;
+const GOAL_LABEL = {all:"全部广告", conv:"转化广告", traffic:"流量广告"};
+const GEO_PAGE_SIZE = 10;
+const REGION_ORDER = ["北美洲","拉丁美洲及加勒比","欧洲","撒哈拉以南非洲","亚太地区","中东及北非","其他"];
+
+function geoAgg(rows){
+  const s = rows.reduce((a,r)=>({cost:a.cost+r.cost, impressions:a.impressions+r.impressions, clicks:a.clicks+r.clicks, conversions:a.conversions+r.conversions, conv_value:a.conv_value+(r.conv_value||0)}), {cost:0,impressions:0,clicks:0,conversions:0,conv_value:0});
+  return {s, ctr: s.impressions?(s.clicks/s.impressions*100).toFixed(2):"0", roas: s.cost?(s.conv_value/s.cost).toFixed(2):"-"};
+}
+const sumRow = (label, a, totalCost) =>
+  `<td colspan="2">${label}</td><td class="num">${usd(a.s.cost)}</td><td class="num">${shareBar(a.s.cost,totalCost)}</td><td class="num">${fmt(a.s.impressions)}</td><td class="num">${fmt(a.s.clicks)}</td><td class="num">${a.ctr}%</td><td class="num">${fmt(a.s.conversions)}</td><td class="num">${a.roas}</td>`;
+// 环比单元格：涨=红(▲)，跌=绿(▼)；上期为 0 显示 "+新增"
+const wowCell = (cur, prev, diff) => prev>0?
+  `<span style="color:${diff>=0?"#C0392B":"#0F8A6B"}">${diff>=0?"▲":"▼"} ${Math.abs(diff/prev*100).toFixed(1)}%</span>`
+  : (cur>0? '<span style="color:#C0392B">+新增</span>' : "-");
+const sumRowC = (label, s) => {
+  const rc = s.cost_cur? (s.value_cur/s.cost_cur).toFixed(2) : "-";
+  const rp = s.cost_prev? (s.value_prev/s.cost_prev).toFixed(2) : "-";
+  return `<td colspan="2">${label}</td><td class="num">${usd(s.cost_cur)}</td><td class="num">${usd(s.cost_prev)}</td><td class="num">${wowCell(s.cost_cur,s.cost_prev,s.cost_cur-s.cost_prev)}</td><td class="num">${usd(s.value_cur)}</td><td class="num">${usd(s.value_prev)}</td><td class="num">${wowCell(s.value_cur,s.value_prev,s.value_cur-s.value_prev)}</td><td class="num">${rc}</td><td class="num">${rp}</td>`;
+};
+
+function renderGeo(){
+  // 目标+地区筛选：服务端已按全部/转化/流量各返回一套，本地过滤不耗 API
+  const goalRows = geoRows.filter(r=>(r.goal||"all")===geoGoal);
+  const present = [...new Set(goalRows.map(r=>r.region))].sort((a,b)=>REGION_ORDER.indexOf(a)-REGION_ORDER.indexOf(b));
+  if(geoRegion!=="all" && !present.includes(geoRegion)) geoRegion = "all";
+  $("#geo_region").innerHTML = `<option value="all">全部地区</option>` +
+    present.map(x=>`<option${x===geoRegion?" selected":""}>${x}</option>`).join("");
+
+  const geoFiltered = geoRegion==="all"? goalRows : goalRows.filter(r=>r.region===geoRegion);
+
+  if(geoCompare){
+    // ===== 环比对比模式：本期(所选区间) vs 上期(往前等长区间) =====
+    const prevMap = new Map(geoPrevRows.filter(r=>(r.goal||"all")===geoGoal).map(r=>[r.criterion_id, r]));
+    const curMap  = new Map(geoFiltered.map(r=>[r.criterion_id, r]));
+    const ids = [...new Set([...curMap.keys(), ...prevMap.keys()])];
+    let rows = ids.map(id=>{
+      const c = curMap.get(id)||{}, p = prevMap.get(id)||{};
+      const base = c.country? c : p;
+      return {region: base.region||"其他", country: base.country||"(ID "+(base.criterion_id??id)+")",
+        cost_cur: c.cost||0, cost_prev: p.cost||0,
+        value_cur: c.conv_value||0, value_prev: p.conv_value||0};
+    }).map(r=>({...r, cost_diff: r.cost_cur-r.cost_prev, value_diff: r.value_cur-r.value_prev,
+      roas_cur: r.cost_cur? r.value_cur/r.cost_cur : 0, roas_prev: r.cost_prev? r.value_prev/r.cost_prev : 0}));
+    const KEYS = ["region","country","cost_cur","cost_prev","cost_diff","value_cur","value_prev","value_diff","roas_cur","roas_prev"];
+    if(!KEYS.includes(geoSort.key)) geoSort = {key:"cost_cur", dir:-1};
+    rows.sort((a,b)=>{
+      const va=a[geoSort.key], vb=b[geoSort.key];
+      if(typeof va==="string" || typeof vb==="string") return String(va).localeCompare(String(vb))*geoSort.dir;
+      return ((va||0)-(vb||0))*geoSort.dir;
+    });
+    const totalPages = Math.max(1, Math.ceil(rows.length/GEO_PAGE_SIZE));
+    if(geoPage>totalPages) geoPage = totalPages;
+    const pageRows = rows.slice((geoPage-1)*GEO_PAGE_SIZE, geoPage*GEO_PAGE_SIZE);
+
+    $("#t_geo thead").innerHTML = `<tr>
+      <th data-k="region">地区</th><th data-k="country">国家</th>
+      <th data-k="cost_cur" class="num">本期消耗</th><th data-k="cost_prev" class="num">上期消耗</th><th data-k="cost_diff" class="num">消耗环比</th>
+      <th data-k="value_cur" class="num">本期转化价值</th><th data-k="value_prev" class="num">上期转化价值</th><th data-k="value_diff" class="num">价值环比</th>
+      <th data-k="roas_cur" class="num">本期ROAS</th><th data-k="roas_prev" class="num">上期ROAS</th></tr>`;
+    document.querySelectorAll("#t_geo th").forEach(th=>{
+      if(th.dataset.k===geoSort.key) th.textContent += geoSort.dir<0?" ▼":" ▲";
+    });
+
+    $("#t_geo tbody").innerHTML = pageRows.length? pageRows.map(r=>
+      `<tr><td><span class="pill">${r.region}</span></td><td>${r.country}</td>` +
+      `<td class="num">${usd(r.cost_cur)}</td><td class="num">${usd(r.cost_prev)}</td><td class="num">${wowCell(r.cost_cur,r.cost_prev,r.cost_diff)}</td>` +
+      `<td class="num">${usd(r.value_cur)}</td><td class="num">${usd(r.value_prev)}</td><td class="num">${wowCell(r.value_cur,r.value_prev,r.value_diff)}</td>` +
+      `<td class="num">${r.cost_cur?r.roas_cur.toFixed(2):"-"}</td><td class="num">${r.cost_prev?r.roas_prev.toFixed(2):"-"}</td></tr>`).join("")
+      : `<tr><td colspan="10" style="color:var(--tx2)">暂无数据</td></tr>`;
+
+    const sumC = rows.reduce((a,r)=>({cost_cur:a.cost_cur+r.cost_cur, cost_prev:a.cost_prev+r.cost_prev, value_cur:a.value_cur+r.value_cur, value_prev:a.value_prev+r.value_prev}), {cost_cur:0,cost_prev:0,value_cur:0,value_prev:0});
+    const pageS = pageRows.reduce((a,r)=>({cost_cur:a.cost_cur+r.cost_cur, cost_prev:a.cost_prev+r.cost_prev, value_cur:a.value_cur+r.value_cur, value_prev:a.value_prev+r.value_prev}), {cost_cur:0,cost_prev:0,value_cur:0,value_prev:0});
+    $("#t_geo tfoot").innerHTML =
+      `<tr>${sumRowC(`本页汇总（${pageRows.length} 国）`, pageS)}</tr>` +
+      `<tr>${sumRowC(`全部汇总（${GOAL_LABEL[geoGoal]} · ${geoRegion==="all"?"全部地区":geoRegion} · ${rows.length} 国）`, sumC)}</tr>`;
+
+    $("#geo_more").innerHTML = totalPages>1?
+      `<button class="pgbtn" data-p="prev"${geoPage<=1?" disabled":""}>‹ 上一页</button>` +
+      `<span>第 ${geoPage} / ${totalPages} 页 · 共 ${rows.length} 个国家</span>` +
+      `<button class="pgbtn" data-p="next"${geoPage>=totalPages?" disabled":""}>下一页 ›</button>` : "";
+    return;
+  }
+
+  // ===== 普通模式 =====
+  const rows = [...geoFiltered].sort((a,b)=>{
+    const va = a[geoSort.key], vb = b[geoSort.key];
+    if(typeof va==="string" || typeof vb==="string") return String(va).localeCompare(String(vb))*geoSort.dir;
+    return ((va||0)-(vb||0))*geoSort.dir;
+  });
+  const totalPages = Math.max(1, Math.ceil(rows.length/GEO_PAGE_SIZE));
+  if(geoPage>totalPages) geoPage = totalPages;
+  const pageRows = rows.slice((geoPage-1)*GEO_PAGE_SIZE, geoPage*GEO_PAGE_SIZE);
+
+  $("#t_geo thead").innerHTML = `<tr>
+    <th data-k="region">地区</th>
+    <th data-k="country">国家</th>
+    <th data-k="cost" class="num">消耗</th>
+    <th data-k="cost" class="num">占比</th>
+    <th data-k="impressions" class="num">展示</th>
+    <th data-k="clicks" class="num">点击</th>
+    <th data-k="ctr" class="num">CTR</th>
+    <th data-k="conversions" class="num">转化</th>
+    <th data-k="roas" class="num">ROAS</th></tr>`;
+  document.querySelectorAll("#t_geo th").forEach(th=>{
+    if(th.dataset.k===geoSort.key) th.textContent += geoSort.dir<0?" ▼":" ▲";
+  });
+
+  const allTotal = geoFiltered.reduce((s,x)=>s+x.cost,0);
+  $("#t_geo tbody").innerHTML = pageRows.length? pageRows.map(r=>
+    `<tr><td><span class="pill">${r.region}</span></td><td>${r.country}</td><td class="num">${usd(r.cost)}</td><td class="num">${shareBar(r.cost,allTotal)}</td><td class="num">${fmt(r.impressions)}</td><td class="num">${fmt(r.clicks)}</td><td class="num">${r.ctr}%</td><td class="num">${fmt(r.conversions)}</td><td class="num">${r.roas||"-"}</td></tr>`).join("")
+    : `<tr><td colspan="9" style="color:var(--tx2)">暂无数据（点击"立即刷新数据"抓取）</td></tr>`;
+
+  // 固定双汇总行：本页汇总 + 全部汇总
+  const pg = geoAgg(pageRows), all = geoAgg(geoFiltered);
+  $("#t_geo tfoot").innerHTML =
+    `<tr>${sumRow(`本页汇总（${pageRows.length} 国）`, pg, all.s.cost)}</tr>` +
+    `<tr>${sumRow(`全部汇总（${GOAL_LABEL[geoGoal]} · ${geoRegion==="all"?"全部地区":geoRegion} · ${geoFiltered.length} 国）`, all, all.s.cost)}</tr>`;
+
+  // 分页控件
+  $("#geo_more").innerHTML = totalPages>1?
+    `<button class="pgbtn" data-p="prev"${geoPage<=1?" disabled":""}>‹ 上一页</button>` +
+    `<span>第 ${geoPage} / ${totalPages} 页 · 共 ${rows.length} 个国家</span>` +
+    `<button class="pgbtn" data-p="next"${geoPage>=totalPages?" disabled":""}>下一页 ›</button>` : "";
+}
+$("#geo_region").addEventListener("change",()=>{geoRegion=$("#geo_region").value;geoPage=1;renderGeo()});
+$("#geo_goal").addEventListener("change",()=>{geoGoal=$("#geo_goal").value;geoRegion="all";geoPage=1;renderGeo()});
+$("#geo_compare").addEventListener("change",()=>{geoCompare=$("#geo_compare").checked;geoPage=1;load()});
+$("#geo_more").addEventListener("click",e=>{
+  const b = e.target.closest(".pgbtn");
+  if(!b || b.disabled) return;
+  geoPage += b.dataset.p==="next"?1:-1;
+  renderGeo();
+  $("#t_geo").scrollIntoView({block:"start",behavior:"smooth"});
+});
+$("#t_geo thead").addEventListener("click", e=>{
+  const th = e.target.closest("th");
+  if(!th || !th.dataset.k) return;
+  if(geoSort.key===th.dataset.k) geoSort.dir*=-1;
+  else { geoSort.key=th.dataset.k; geoSort.dir=-1; }
+  renderGeo();
+});
+
+function renderTrend(rows){
+  const w=1200,h=260,padL=10,padR=50,padB=34,top=44;
+  // 各指标独立刻度：消耗、转化价值、ROAS 分别归一化，保证三个趋势都明显
+  const maxC = Math.max(...rows.map(r=>r.cost),1);
+  const maxV = Math.max(...rows.map(r=>r.conv_value||0),1);
+  const maxR = Math.max(...rows.map(r=>r.roas||0),1);
+  const bw = rows.length? (w-padL-padR)/rows.length : (w-padL-padR);
+  let svg = `<line x1="0" y1="${top}" x2="${w-padR}" y2="${top}" stroke="#e3e6ea" stroke-width="1" stroke-dasharray="3 3"/>`
+          + `<text x="2" y="16" font-size="10" fill="#378ADD">■ 消耗峰值 $${fmt(maxC)}</text>`
+          + `<text x="228" y="16" font-size="10" fill="#0F6E56">■ 转化价值峰值 $${fmt(maxV)}</text>`
+          + `<text x="512" y="16" font-size="10" fill="#C8871A">— ROAS 峰值 ${maxR.toFixed(1)}</text>`;
+  const pts=[];
+  rows.forEach((r,i)=>{
+    const x0 = padL + i*bw;
+    const barW = Math.max(bw*0.3,2);
+    const ch = (r.cost/maxC)*(h-padB-top);
+    const vh = ((r.conv_value||0)/maxV)*(h-padB-top);
+    svg += `<rect x="${x0+bw*0.08}" y="${h-padB-ch}" width="${barW}" height="${Math.max(ch,0.5)}" rx="2" fill="#378ADD"><title>${r.date} 消耗: $${fmt(r.cost)}</title></rect>`;
+    svg += `<rect x="${x0+bw*0.08+barW+2}" y="${h-padB-vh}" width="${barW}" height="${Math.max(vh,0.5)}" rx="2" fill="#0F6E56"><title>${r.date} 转化价值: $${fmt(r.conv_value||0)}</title></rect>`;
+    const cx = x0 + bw*0.5, cy = h-padB-((r.roas||0)/maxR)*(h-padB-top);
+    pts.push([cx,cy]);
+    if(rows.length<=31 || i%Math.ceil(rows.length/15)===0)
+      svg += `<text x="${cx}" y="${h-padB+14}" font-size="10" fill="#6b7280" text-anchor="middle">${r.date.slice(5)}</text>`;
+  });
+  if(pts.length>1)
+    svg += `<polyline points="${pts.map(p=>p.join(",")).join(" ")}" fill="none" stroke="#E8A33D" stroke-width="2"/>`;
+  pts.forEach((p,i)=>{ svg += `<circle cx="${p[0]}" cy="${p[1]}" r="2.5" fill="#E8A33D"><title>${rows[i].date} ROAS: ${rows[i].roas||0}</title></circle>`;});
+  $("#chart").innerHTML = svg;
+}
+
+function fillTable(sel, rows, rowFn, cap, moreSel){
+  const tb = document.querySelector(sel+" tbody");
+  const show = cap?rows.slice(0,cap):rows;
+  tb.innerHTML = show.length?show.map(rowFn).join(""):`<tr><td colspan="10" style="color:var(--tx2)">暂无数据（点击"立即刷新数据"抓取）</td></tr>`;
+  if(moreSel){ $(moreSel).textContent = rows.length>cap?`仅显示消耗 Top ${cap}，共 ${rows.length} 条`:""; }
+}
+
+function pct(v,total){return total? (v/total*100).toFixed(1)+"%" : "-"}
+function shareBar(v,total){const w=total?Math.min(v/total*100,100):0;return `<span class="pbar"><i style="width:${w}%"></i></span>${pct(v,total)}`}
+
+// ===== 重点产品链接：站点 ×（全球站市场）× 品类 =====
+let klData=null, klSite="GLOBAL", klMarket="all", klCat="all", klSortKey="cost";
+const KL_ZERO={impressions:0,clicks:0,cost:0,conversions:0,conv_value:0,cpc:0,ctr:0,roas:0,cpa:0};
+const usdS=n=>{n=n||0;return n>=1000?"$"+(n/1000).toFixed(1)+"k":"$"+Math.round(n)};
+
+const MARKET_CN={US:"美国",EU:"欧洲",CA:"加拿大",AU:"澳大利亚"};
+const SITE_CN={GLOBAL:"全球站",DE:"德国站",UK:"英国站",FR:"法国站",IT:"意大利站"};
+const KL_SITE_ORDER=["GLOBAL","DE","UK","FR","IT"];
+const MK_COLS=["US","EU","CA","AU"];
+
+// 顶部站点筛选优先：选了单站点即锁定该站点，站点行隐藏
+function klActiveSite(){
+  const s=curSite();
+  return s==="ALL" ? klSite : s;
+}
+function klSiteLinks(){
+  const site=klActiveSite();
+  return (klData.links||[]).filter(l=> site==="ALL" || l.site===site);
+}
+
+function klChips(){
+  const site=klActiveSite(), links=klSiteLinks();
+
+  // 站点行：仅顶部选「全部站点」时可切换
+  const srow=$("#kl_site_row");
+  if(curSite()!=="ALL"){
+    srow.style.display="none";
+  }else{
+    srow.style.display="";
+    const cnt={};
+    (klData.links||[]).forEach(l=>cnt[l.site]=(cnt[l.site]||0)+1);
+    const opts=[{key:"ALL",label:"全部",count:(klData.links||[]).length}]
+      .concat(KL_SITE_ORDER.map(k=>({key:k,label:SITE_CN[k],count:cnt[k]||0})));
+    if(!opts.some(o=>o.key===klSite)) klSite="GLOBAL";
+    $("#kl_site").innerHTML=opts
+      .map(o=>`<button data-v="${o.key}" class="${klSite===o.key?"on":""}${o.count?"":" zero"}">${o.label}<span class="cnt">${o.count}</span></button>`).join("");
+  }
+
+  // 品类行：条数按当前站点重算，不跨站
+  const cats=(klData.categories||[]).map(c=>({...c,count:links.filter(l=>l.category===c.key).length}));
+  if(klCat!=="all"&&!cats.some(c=>c.key===klCat&&c.count>0)) klCat="all";
+  $("#kl_cat").innerHTML =
+    [{key:"all",label:"全部品类",count:links.length}].concat(cats)
+      .map(c=>`<button data-v="${c.key}" class="${klCat===c.key?"on":""}">${c.label}<span class="cnt">${c.count}</span></button>`).join("");
+
+  // 市场行：只有全球站才拆 美国/欧洲/加拿大/澳大利亚
+  const useMkt = site==="GLOBAL";
+  $("#kl_market_row").style.display = useMkt ? "" : "none";
+  if(!useMkt){ $("#kl_market").innerHTML=""; klMarket="all"; return; }
+  const mkts=MK_COLS.map(k=>({
+    key:k,label:MARKET_CN[k],
+    cost:links.reduce((s,l)=>s+(((l.by_market||{})[k]||{}).cost||0),0)
+  }));
+  if(klMarket!=="all"&&!mkts.some(m=>m.key===klMarket)) klMarket="all";
+  $("#kl_market").innerHTML = mkts
+    .map(m=>`<button data-v="${m.key}" class="${klMarket===m.key?"on":""}">${m.label}<span class="cnt">${usdS(m.cost)}</span></button>`).join("");
+}
+$("#kl_site").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-v]"); if(!b) return;
+  klSite=b.dataset.v; klMarket="all"; klCat="all"; renderKL();
+});
+$("#kl_market").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-v]"); if(!b) return;
+  klMarket = klMarket===b.dataset.v ? "all" : b.dataset.v; renderKL();
+});
+$("#kl_cat").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-v]"); if(!b) return;
+  klCat = klCat===b.dataset.v ? "all" : b.dataset.v; renderKL();
+});
+$("#t_kl thead").addEventListener("click",e=>{
+  const th=e.target.closest("th"); if(!th||!th.dataset.k) return;
+  klSortKey = klSortKey===th.dataset.k ? "cost" : th.dataset.k; renderKL();
+});
+
+function renderKL(){
+  const t=$("#t_kl");
+  if(!klData){ t.querySelector("tbody").innerHTML=`<tr><td style="color:var(--tx2)">加载中…</td></tr>`; return; }
+  klChips();
+  const site=klActiveSite();
+  const useMkt = site==="GLOBAL";        // 只有全球站拆 美/欧/加/澳
+  const isAll  = site==="ALL";           // 全部站点：按站点分组，不混合口径
+  const cols = !useMkt ? [] : (klMarket==="all"
+      ? MK_COLS.map(k=>({key:k,label:MARKET_CN[k]}))
+      : [{key:klMarket,label:MARKET_CN[klMarket]||klMarket}]);
+  const perMkt = useMkt && cols.length>1;
+  const links = klSiteLinks().filter(l=>klCat==="all"||l.category===klCat);
+
+  const addInto=(s,v)=>{s.cost+=v.cost;s.clicks+=v.clicks;s.impr+=v.impressions;s.conv+=v.conversions;s.value+=v.conv_value;};
+  const rows = links.map(l=>{
+    const s={cost:0,clicks:0,impr:0,conv:0,value:0,other:0};
+    let per=[];
+    if(useMkt){
+      per = cols.map(m=>l.by_market[m.key]||KL_ZERO);
+      per.forEach(v=>addInto(s,v));
+      if(klMarket==="all"){
+        const v=l.by_market.NA||KL_ZERO; addInto(s,v); s.other+=v.cost;
+      }
+    }else{
+      const tot=l.total||KL_ZERO;
+      s.cost=tot.cost;s.clicks=tot.clicks;s.impr=tot.impressions;s.conv=tot.conversions;s.value=tot.conv_value;
+    }
+    return {l,per,...s};
+  });
+  const sv=r=>klSortKey==="clicks"?r.clicks:klSortKey==="conversions"?r.conv:
+             klSortKey==="roas"?(r.cost?r.value/r.cost:-1):r.cost;
+  rows.sort((a,b)=>{
+    if(isAll){                                  // 全部站点：先按站点分组，再按指标
+      const d=KL_SITE_ORDER.indexOf(a.l.site)-KL_SITE_ORDER.indexOf(b.l.site);
+      if(d) return d;
+    }
+    return sv(b)-sv(a);
+  });
+
+  const T=rows.reduce((a,r)=>({cost:a.cost+r.cost,clicks:a.clicks+r.clicks,impr:a.impr+r.impr,
+    conv:a.conv+r.conv,value:a.value+r.value,other:a.other+r.other}),{cost:0,clicks:0,impr:0,conv:0,value:0,other:0});
+  const hasOther = useMkt && klMarket==="all" && T.other>0;
+  const rate=(a,b,d=2)=>b?(a/b*d).toFixed(d):"—";
+  const headCols = 1 + (isAll?1:0) + 1;        // 链接 (+站点) + 品类
+  const allCols  = headCols + (perMkt?cols.length:0) + (hasOther?1:0) + 8;
+
+  const hd=`<tr><th>链接</th>`+
+    (isAll?`<th>站点</th>`:"")+`<th>品类</th>`+
+    (perMkt?cols.map(m=>`<th class="num">${m.label}</th>`).join(""):"")+
+    (hasOther?`<th class="num">其他</th>`:"")+
+    `<th data-k="cost" class="num">消耗</th><th data-k="cost" class="num">占比</th>`+
+    `<th data-k="clicks" class="num">点击</th><th class="num">CTR</th><th class="num">CPC</th>`+
+    `<th data-k="conversions" class="num">转化</th><th class="num">CPA</th><th data-k="roas" class="num">ROAS</th></tr>`;
+  t.querySelector("thead").innerHTML=hd;
+
+  const cell=n=>`<td class="num">${n?usd(n):'<span style="color:#b9c0cb">—</span>'}</td>`;
+  t.querySelector("tbody").innerHTML = rows.length? rows.map(r=>{
+    const share=T.cost?r.cost/T.cost*100:0;
+    const nameCell = r.l.url
+      ? `<a href="${r.l.url}" target="_blank" title="${r.l.url}">${r.l.name}</a>`+
+        (r.l.market_label?`<span class="mktag">${r.l.market_label}专属</span>`:"")
+      : `<span style="color:var(--tx2)">${r.l.name}</span><span class="mktag">待补链接</span>`;
+    return `<tr class="${r.cost?"":"off"}"><td>${nameCell}</td>`+
+      (isAll?`<td><span class="sitetag">${SITE_CN[r.l.site]||r.l.site}</span></td>`:"")+
+      `<td><span class="pill">${r.l.category_label}</span></td>`+
+      (perMkt?r.per.map(v=>cell(v.cost)).join(""):"")+
+      (hasOther?cell(r.other):"")+
+      cell(r.cost)+
+      `<td class="num">${r.cost?`<span class="pwrap"><span class="pbar"><i style="width:${Math.min(share,100)}%"></i></span><b>${share.toFixed(1)}%</b></span>`:"—"}</td>`+
+      `<td class="num">${fmt(r.clicks)}</td><td class="num">${rate(r.clicks,r.impr)}${r.impr?"%":""}</td>`+
+      `<td class="num">${r.clicks?usd(r.cost/r.clicks):"—"}</td>`+
+      `<td class="num">${fmt(r.conv)}</td><td class="num">${r.conv?usd(r.cost/r.conv):"—"}</td>`+
+      `<td class="num">${r.cost?((r.value/r.cost).toFixed(2)):"—"}</td></tr>`;
+  }).join("") : `<tr><td colspan="${allCols}" style="color:var(--tx2)">当前站点 / 品类下暂无链接（该站点这一品类还没有录入链接）</td></tr>`;
+
+  const shareT=T.cost?100:0;
+  const mTot = cols.map(m=>rows.reduce((s,r)=>s+((r.l.by_market[m.key]||KL_ZERO).cost),0));
+  t.querySelector("tfoot").innerHTML=`<tr><td colspan="${headCols}">合计（${rows.length} 条）</td>`+
+    (perMkt?mTot.map(v=>`<td class="num">${usd(v)}</td>`).join(""):"")+
+    (hasOther?`<td class="num">${usd(T.other)}</td>`:"")+
+    `<td class="num">${usd(T.cost)}</td><td class="num">${T.cost?shareT.toFixed(0)+"%":"—"}</td>`+
+    `<td class="num">${fmt(T.clicks)}</td><td class="num">${rate(T.clicks,T.impr)}${T.impr?"%":""}</td>`+
+    `<td class="num">${T.clicks?usd(T.cost/T.clicks):"—"}</td>`+
+    `<td class="num">${fmt(T.conv)}</td><td class="num">${T.conv?usd(T.cost/T.conv):"—"}</td>`+
+    `<td class="num">${T.cost?(T.value/T.cost).toFixed(2):"—"}</td></tr>`;
+
+  // KPI（跟随筛选）
+  const act=rows.filter(r=>r.cost>0).length;
+  const cov = site==="ALL" ? klData.coverage : ((klData.coverage_by_site||{})[site] || klData.coverage);
+  $("#kl_kpis").innerHTML =
+    kpiCard("重点链接消耗", usd(T.cost), `${rows.length} 条清单 · ${act} 条有消耗`) +
+    kpiCard("点击", fmt(T.clicks), `CPC ${T.clicks?usd(T.cost/T.clicks):"—"}`) +
+    kpiCard("转化", fmt(T.conv), `CPA ${T.conv?usd(T.cost/T.conv):"—"}`) +
+    kpiCard("转化价值", usd(T.value), "Google Ads 归因口径") +
+    kpiCard("ROAS", T.cost?(T.value/T.cost).toFixed(2):"—", "转化价值 ÷ 消耗") +
+    kpiCard("清单覆盖率", cov.pct==null?"—":cov.pct+"%",
+            `清单整体 ÷ 账户消耗 ${usd(cov.denominator)}`);
+
+  const siteName = SITE_CN[site] || site;
+  $("#kl_hint").textContent = site==="GLOBAL"
+    ? "全球站重点链接 · 按系列名区分市场（us→美国 / eu→欧洲 / ca→加拿大 / au→澳大利亚）· Search + PMax 资产组合计"
+    : site==="ALL"
+    ? "全部站点重点链接 · 站点独立统计，不跨站合并 · Search + PMax 资产组合计"
+    : `${siteName}重点链接 · 单站点不区分市场 · Search + PMax 资产组合计`;
+
+  const na=(klData.markets||[]).find(m=>m.key==="NA");
+  $("#kl_note").innerHTML =
+    (T.cost===0?`<b style="color:#b81f1b">当前筛选下这些链接暂无投放消耗</b>（可切换站点/市场/品类，或放宽日期范围）。`:"")+
+    (useMkt
+      ? `口径：final_url（Search/Shopping/DG）+ <b>PMax 资产组</b>两源相加；市场按广告系列名判定（含 us→美国、eu→欧洲、ca→加拿大、au→澳大利亚），其余归「其他」。`
+      : `口径：final_url（Search/Shopping/DG）+ <b>PMax 资产组</b>两源相加；${siteName}为单站点，直接看合计消耗，不拆市场。`) +
+    `清单整体 <b>${usd(T.cost)}</b>，占该站点同期消耗 <b>${cov.pct==null?"—":cov.pct+"%"}</b>。` +
+    (useMkt&&na&&na.cost>0?`未识别市场的系列消耗 <b>${usd(na.cost)}</b>（系列名不含地区标记），归入「其他」。`:"") +
+    (useMkt?`带 <span class="mktag">欧洲专属</span> 标记的链接按页面归属固定计入该市场，不看系列名。`:"") +
+    `占比 = 该链接 ÷ 当前筛选合计。清单维护：<b>data/monitor/key_links.json</b>，链接写 <b>site=DE/UK/FR/IT</b> 即归到对应站点，刷新页面生效。`;
+}
+
+let bfRows=[], bfPrevRows=[], bfSort={key:"cost",dir:-1}, bfCompare=false, curTotalCost=0;
+
+function renderBF(){
+  // 只展示已归属到活动链接的记录；"其他（未归属）"不进表格
+  const prevMap = {}; bfPrevRows.forEach(r=>{ if(r.name!=="其他（未归属）") prevMap[r.name]=r; });
+  const curRows = bfRows.filter(r=>r.name!=="其他（未归属）");
+  const curNames = new Set(curRows.map(r=>r.name));
+  const rows = curRows.map(r=>({...r, cost_prev: prevMap[r.name]?.cost||0}));
+  bfPrevRows.forEach(p=>{ if(p.name!=="其他（未归属）" && !curNames.has(p.name))
+    rows.push({name:p.name, url:p.url, cost:0, cost_prev:p.cost, impressions:0, clicks:0,
+               ctr:"0.00", cpc:null, conversions:0, cpa:null, roas:null, conv_value:0}); });
+
+  const rows2 = [...rows].sort((a,b)=>{
+    const va=a[bfSort.key], vb=b[bfSort.key];
+    if(typeof va==="string" || typeof vb==="string") return String(va??"").localeCompare(String(vb??""))*bfSort.dir;
+    return ((va??0)-(vb??0))*bfSort.dir;
+  });
+
+  $("#t_bf thead").innerHTML = bfCompare?
+    `<tr><th>活动链接</th><th data-k="cost" class="num">本期消耗</th><th data-k="cost_prev" class="num">上期消耗</th><th data-k="cost_diff" class="num">消耗环比</th><th data-k="cost" class="num">占比</th><th data-k="clicks" class="num">点击</th><th data-k="ctr" class="num">CTR</th><th data-k="cpc" class="num">CPC</th><th data-k="conversions" class="num">转化</th><th data-k="cpa" class="num">CPA</th><th data-k="roas" class="num">ROAS</th></tr>`
+    : `<tr><th>活动链接</th><th data-k="cost" class="num">消耗</th><th data-k="cost" class="num">占比</th><th data-k="clicks" class="num">点击</th><th data-k="ctr" class="num">CTR</th><th data-k="cpc" class="num">CPC</th><th data-k="conversions" class="num">转化</th><th data-k="cpa" class="num">CPA</th><th data-k="roas" class="num">ROAS</th></tr>`;
+  document.querySelectorAll("#t_bf th").forEach(th=>{
+    if(th.dataset.k===bfSort.key) th.textContent += bfSort.dir<0?" ▼":" ▲";
+  });
+
+  const bfTotal = rows.reduce((s,x)=>s+x.cost,0);
+  $("#t_bf tbody").innerHTML = rows2.length? rows2.map(r=>{
+    const nameCell = r.url? `<a href="${r.url}" target="_blank" title="${r.url}">${r.name}</a>` : r.name;
+    return `<tr><td>${nameCell}</td>` +
+      (bfCompare? `<td class="num">${usd(r.cost)}</td><td class="num">${usd(r.cost_prev)}</td><td class="num">${wowCell(r.cost,r.cost_prev,r.cost-r.cost_prev)}</td>` : `<td class="num">${usd(r.cost)}</td>`) +
+      `<td class="num">${shareBar(r.cost,bfTotal)}</td><td class="num">${fmt(r.clicks)}</td><td class="num">${r.ctr}%</td><td class="num">${usd(r.cpc)}</td><td class="num">${fmt(r.conversions)}</td><td class="num">${usd(r.cpa)}</td><td class="num">${r.roas||"-"}</td></tr>`;
+  }).join("") : `<tr><td colspan="9" style="color:var(--tx2)">暂无数据（点击"立即刷新数据"抓取）</td></tr>`;
+
+  // 底部固定汇总行：活动链接合计 + 占账户总消耗比例
+  const S = rows.reduce((a,r)=>({cost:a.cost+r.cost, cost_prev:a.cost_prev+(r.cost_prev||0),
+    clicks:a.clicks+r.clicks, impressions:a.impressions+(r.impressions||0),
+    conversions:a.conversions+(r.conversions||0), conv_value:a.conv_value+(r.conv_value||0)}),
+    {cost:0,cost_prev:0,clicks:0,impressions:0,conversions:0,conv_value:0});
+  const sctr = S.impressions?(S.clicks/S.impressions*100).toFixed(2):"-";
+  const scpc = S.clicks? S.cost/S.clicks : null;
+  const scpa = S.conversions? S.cost/S.conversions : null;
+  const sroas = (S.cost && S.conv_value)? (S.conv_value/S.cost).toFixed(2) : "-";
+  const share = curTotalCost? (S.cost/curTotalCost*100).toFixed(1) : null;
+  const costCell = usd(S.cost) + (share? ` <span style="color:var(--tx2);font-size:12px">(${share}%)</span>` : "");
+  $("#t_bf tfoot").innerHTML = `<tr><td>汇总（${rows.length} 条）</td>` +
+    (bfCompare? `<td class="num">${costCell}</td><td class="num">${usd(S.cost_prev)}</td><td class="num">${wowCell(S.cost,S.cost_prev,S.cost-S.cost_prev)}</td>` : `<td class="num">${costCell}</td>`) +
+    `<td class="num">-</td><td class="num">${fmt(S.clicks)}</td><td class="num">${sctr}%</td><td class="num">${usd(scpc)}</td><td class="num">${fmt(S.conversions)}</td><td class="num">${usd(scpa)}</td><td class="num">${sroas}</td></tr>`;
+}
+$("#t_bf thead").addEventListener("click", e=>{
+  const th = e.target.closest("th");
+  if(!th || !th.dataset.k) return;
+  if(bfSort.key===th.dataset.k) bfSort.dir*=-1;
+  else { bfSort.key=th.dataset.k; bfSort.dir=-1; }
+  renderBF();
+});
+$("#bf_compare").addEventListener("change",()=>{bfCompare=$("#bf_compare").checked;bfSort={key:"cost",dir:-1};load()});
+
+let uRows = [];
+
+const SITE_ORDER = ["全球站","德国站","英国站","法国站","意大利站","其他","未知"];
+
+function renderFUOptions(){
+  // 级联：广告系列选项 = 当前站点+类型下的系列；类型选项 = 当前站点下的类型；保留当前选中项
+  const keep = (sel, opts) => {
+    const el = $(sel); const cur = el.value || "all";
+    el.innerHTML = `<option value="all">全部${sel==="#fu_site"?"站点":sel==="#fu_channel"?"类型":"系列"}</option>` +
+      opts.map(v=>`<option value="${String(v).replace(/"/g,"&quot;")}"${v===cur?" selected":""}>${v}</option>`).join("");
+  };
+  const bySite = uRows.filter(r=>$("#fu_site").value==="all"||r.site===$("#fu_site").value);
+  const cost = rows => rows.reduce((s,x)=>s+x.cost,0);
+  const chanOpts = [...new Set(bySite.map(r=>CHN[r.channel]||r.channel))]
+    .sort((a,b)=>cost(bySite.filter(r=>(CHN[r.channel]||r.channel)===b))-cost(bySite.filter(r=>(CHN[r.channel]||r.channel)===a)));
+  const byChan = bySite.filter(r=>$("#fu_channel").value==="all"||(CHN[r.channel]||r.channel)===$("#fu_channel").value);
+  const campOpts = [...new Set(byChan.map(r=>r.campaign_name||""))]
+    .sort((a,b)=>cost(byChan.filter(r=>(r.campaign_name||"")===b))-cost(byChan.filter(r=>(r.campaign_name||"")===a)));
+  keep("#fu_site", SITE_ORDER.filter(s=>uRows.some(r=>r.site===s)));
+  keep("#fu_channel", chanOpts);
+  keep("#fu_campaign", campOpts);
+}
+
+let fuPage = 1, fuSort = {key:"cost", dir:-1};
+const FU_PAGE_SIZE = 10;
+
+function fuAgg(rows){
+  const s = rows.reduce((a,r)=>({cost:a.cost+r.cost, clicks:a.clicks+r.clicks, conversions:a.conversions+(r.conversions||0)}),
+    {cost:0,clicks:0,conversions:0});
+  return {...s, cpc: s.clicks? s.cost/s.clicks : null, cpa: s.conversions? s.cost/s.conversions : null};
+}
+function fuSumRow(label, s){
+  return `<td colspan="4">${label}</td><td class="num">${usd(s.cost)}</td><td class="num">${fmt(s.clicks)}</td><td class="num">${usd(s.cpc)}</td><td class="num">${fmt(s.conversions)}</td><td class="num">${usd(s.cpa)}</td>`;
+}
+
+function renderFU(){
+  const fs = $("#fu_site").value, fc = $("#fu_channel").value, fp = $("#fu_campaign").value;
+  const rows = uRows.filter(r=>
+    (fs==="all"||r.site===fs) &&
+    (fc==="all"||(CHN[r.channel]||r.channel)===fc) &&
+    (fp==="all"||(r.campaign_name||"")===fp));
+  const KEYS = ["site","final_url","campaign_name","channel","cost","clicks","cpc","conversions","cpa"];
+  if(!KEYS.includes(fuSort.key)) fuSort = {key:"cost", dir:-1};
+  rows.sort((a,b)=>{
+    const va=a[fuSort.key], vb=b[fuSort.key];
+    if(typeof va==="string" || typeof vb==="string") return String(va).localeCompare(String(vb))*fuSort.dir;
+    return ((va||0)-(vb||0))*fuSort.dir;
+  });
+  const totalPages = Math.max(1, Math.ceil(rows.length/FU_PAGE_SIZE));
+  if(fuPage>totalPages) fuPage = totalPages;
+  const pageRows = rows.slice((fuPage-1)*FU_PAGE_SIZE, fuPage*FU_PAGE_SIZE);
+
+  $("#t_url thead").innerHTML = `<tr>
+    <th data-k="site">站点</th><th data-k="final_url">落地页 URL</th><th data-k="campaign_name">广告系列</th><th data-k="channel">类型</th>
+    <th data-k="cost" class="num">消耗</th><th data-k="clicks" class="num">点击</th><th data-k="cpc" class="num">CPC</th><th data-k="conversions" class="num">转化</th><th data-k="cpa" class="num">CPA</th></tr>`;
+  document.querySelectorAll("#t_url th").forEach(th=>{
+    if(th.dataset.k===fuSort.key) th.textContent += fuSort.dir<0?" ▼":" ▲";
+  });
+
+  $("#t_url tbody").innerHTML = pageRows.length? pageRows.map(r=>{
+    const noUrl = !r.final_url || r.final_url === "(无 URL)";
+    const short = noUrl ? "(无 URL)" : r.final_url.replace(/^https?:\/\/(www\.)?/,"");
+    const a = noUrl ? "<span style='color:var(--tx2)'>(无 URL)</span>" : `<a href="${r.final_url}" target="_blank" title="${r.final_url}">${short}</a>`;
+    return `<tr><td>${r.site||"未知"}</td><td class="url">${a}</td><td>${r.campaign_name}</td><td>${CHN[r.channel]||r.channel}</td><td class="num">${usd(r.cost)}</td><td class="num">${fmt(r.clicks)}</td><td class="num">${usd(r.cpc)}</td><td class="num">${fmt(r.conversions)}</td><td class="num">${usd(r.cpa)}</td></tr>`}).join("")
+    : `<tr><td colspan="9" style="color:var(--tx2)">暂无数据</td></tr>`;
+
+  const pg = fuAgg(pageRows), all = fuAgg(rows);
+  $("#t_url tfoot").innerHTML =
+    `<tr>${fuSumRow(`本页汇总（${pageRows.length} 条）`, pg)}</tr>` +
+    `<tr>${fuSumRow(`全部汇总（${rows.length} 条）`, all)}</tr>`;
+
+  $("#url_more").innerHTML = totalPages>1?
+    `<button class="pgbtn" data-p="prev"${fuPage<=1?" disabled":""}>‹ 上一页</button>` +
+    `<span>第 ${fuPage} / ${totalPages} 页 · 共 ${rows.length} 条</span>` +
+    `<button class="pgbtn" data-p="next"${fuPage>=totalPages?" disabled":""}>下一页 ›</button>` : "";
+}
+
+$("#fu_site").addEventListener("change", ()=>{ renderFUOptions(); fuPage=1; renderFU(); });
+$("#fu_channel").addEventListener("change", ()=>{ renderFUOptions(); fuPage=1; renderFU(); });
+$("#fu_campaign").addEventListener("change", ()=>{ fuPage=1; renderFU(); });
+$("#url_more").addEventListener("click",e=>{
+  const b = e.target.closest(".pgbtn");
+  if(!b || b.disabled) return;
+  fuPage += b.dataset.p==="next"?1:-1;
+  renderFU();
+  $("#t_url").scrollIntoView({block:"start",behavior:"smooth"});
+});
+$("#t_url thead").addEventListener("click", e=>{
+  const th = e.target.closest("th");
+  if(!th || !th.dataset.k) return;
+  if(fuSort.key===th.dataset.k) fuSort.dir*=-1;
+  else { fuSort.key=th.dataset.k; fuSort.dir=-1; }
+  renderFU();
+});
+
+// ===== 广告系列消耗板块 =====
+let campData=null, campSite="all", campChannel="all", campGoal="all", campStatus="spend";
+let campSort={key:"cost",dir:-1}, campPage=1, campSelected=null, campExtraPage=1;
+const CAMP_CAP=10;
+const GOALS=["转化广告","流量广告","其他"];
+function goalOf(name){
+  const n=String(name||"");
+  if(/^转化/.test(n)) return "转化广告";
+  if(/^流量/.test(n)) return "流量广告";
+  return "其他";
+}
+
+function initCampFilters(){
+  if(!campData) return;
+  const sites=[...new Set(campData.records.map(r=>r.account_name))].sort((a,b)=>{
+    const order=["全球站-new","全球站-old","德国站","英国站","法国站","意大利站"];
+    return order.indexOf(a)-order.indexOf(b);
+  });
+  const cs=$("#c_site");
+  if(cs.options.length<=1) sites.forEach(s=>cs.add(new Option(s,s)));
+  const chs=[...new Set(campData.records.map(r=>r.channel))];
+  const cc=$("#c_channel");
+  if(cc.options.length<=1) chs.forEach(c=>cc.add(new Option(CHN[c]||c,c)));
+}
+
+function campFiltered(){
+  let rows=campData.records.filter(r=>{
+    if(campSite!=="all"&&r.account_name!==campSite) return false;
+    if(campChannel!=="all"&&r.channel!==campChannel) return false;
+    if(campGoal!=="all"&&goalOf(r.campaign_name)!==campGoal) return false;
+    if(campStatus==="spend"&&!(r.cost>0)) return false;
+    if(campStatus==="nospend"&&r.cost>0) return false;
+    return true;
+  });
+  rows.sort((a,b)=>{
+    const k=campSort.key, va=a[k], vb=b[k];
+    if(typeof va==="string") return va.localeCompare(vb)*campSort.dir;
+    return ((va||0)-(vb||0))*campSort.dir;
+  });
+  return rows;
+}
+
+function chgCell(r){
+  if(r.change_pct==null) return '<span class="chg flat">新</span>';
+  const v=r.change_pct, cls=v>0?"up":(v<0?"dn":"flat");
+  return `<span class="chg ${cls}">${v>0?"↑":v<0?"↓":""} ${Math.abs(v).toFixed(1)}%</span>`;
+}
+function usageCell(r){
+  if(!r.budget) return "-";
+  const v=r.budget_usage, cls=v>110?"over":(v<50?"low":"");
+  return `<span class="usage"><i class="${cls}" style="width:${Math.min(v,100)}%"></i></span>${v.toFixed(0)}%`;
+}
+function roasCell(r){ return r.cost>0?(r.roas||0).toFixed(2):"-"; }
+
+function renderCampKpis(rows){
+  const total=rows.reduce((s,r)=>s+r.cost,0), conv=rows.reduce((s,r)=>s+r.conversions,0);
+  const val=rows.reduce((s,r)=>s+r.conv_value,0);
+  const active=rows.filter(r=>r.cost>0).length;
+  const avgRoas=total?val/total:0;
+  $("#c_kpis").innerHTML=
+    kpiCard("广告系列", fmt(rows.length)+" 个", `启用 ${rows.filter(r=>r.enabled).length} · 有消耗 ${active}`)+
+    kpiCard("区间总消耗", usd(total), `${campData.days} 天累计`)+
+    kpiCard("转化", fmt(conv), `CPA ${conv?usd(total/conv):"-"}`)+
+    kpiCard("转化价值", usd(val))+
+    kpiCard("ROAS", avgRoas.toFixed(2), avgRoas>=1?'<span class="pos">达标</span>':'<span class="neg">待优化</span>');
+}
+
+function renderCampTable(){
+  const rows=campFiltered();
+  renderCampKpis(rows);
+  const pageRows=rows.slice((campPage-1)*CAMP_CAP,campPage*CAMP_CAP);
+  $("#t_camp tbody").innerHTML = pageRows.length ? pageRows.map(r=>{
+    const selected=campSelected&&campSelected.campaign_id===r.campaign_id&&campSelected.account_id===r.account_id;
+    return `<tr><td>${r.account_name}</td>`+
+      `<td><a href="javascript:;" class="camp-name" data-aid="${r.account_id}" data-cid="${r.campaign_id}" title="${r.campaign_name}" style="${selected?'font-weight:700;color:#185FA5':''}">${r.campaign_name}</a></td>`+
+      `<td><span class="pill">${CHN[r.channel]||r.channel}</span></td>`+
+      `<td class="num">${r.budget?usd(r.budget):"-"}</td><td class="num">${usd(r.cost)}</td>`+
+      `<td class="num">${usageCell(r)}</td><td class="num">${chgCell(r)}</td>`+
+      `<td class="num">${fmt(r.impressions)}</td><td class="num">${fmt(r.clicks)}</td>`+
+      `<td class="num">${r.ctr}%</td><td class="num">${usd(r.cpc)}</td>`+
+      `<td class="num">${fmt(r.conversions)}</td><td class="num">${r.cost>0?usd(r.cpa):"-"}</td>`+
+      `<td class="num">${roasCell(r)}</td><td class="num">${r.active_days}</td></tr>`;
+  }).join("") : '<tr><td colspan="15" style="text-align:center;color:var(--tx2);padding:24px">当前筛选下没有系列</td></tr>';
+  // 本页汇总 + 全部汇总（当前筛选）
+  const sumLine=(label,arr)=>{
+    const c=arr.reduce((s,r)=>s+r.cost,0), v=arr.reduce((s,r)=>s+r.conv_value,0), n=arr.reduce((s,r)=>s+r.conversions,0);
+    return `<div class="sr"><b>${label}</b>`+
+      `<span>系列 <strong>${arr.length}</strong> 个</span>`+
+      `<span>消耗 <strong>${usd(c)}</strong></span>`+
+      `<span>转化 <strong>${fmt(n)}</strong></span>`+
+      `<span>转化价值 <strong>${usd(v)}</strong></span>`+
+      `<span>ROAS <strong>${c?(v/c).toFixed(2):"-"}</strong></span></div>`;
+  };
+  $("#camp_sum").innerHTML=sumLine("本页汇总",pageRows)+sumLine("全部汇总",rows);
+  const totalPages=Math.ceil(rows.length/CAMP_CAP);
+  $("#camp_more").innerHTML = totalPages>1 ?
+    `共 ${rows.length} 个 · 第 ${campPage}/${totalPages} 页 <button class="pgbtn" data-p="prev"${campPage<=1?" disabled":""}>‹ 上一页</button><button class="pgbtn" data-p="next"${campPage>=totalPages?" disabled":""}>下一页 ›</button>` :
+    (rows.length?`共 ${rows.length} 个系列`:"");
+  document.querySelectorAll(".camp-name").forEach(a=>a.onclick=()=>{
+    const row=rows.find(r=>r.account_id===a.dataset.aid&&r.campaign_id===a.dataset.cid);
+    if(row){ campSelected=row; renderCampTable(); renderCampTrend(); }
+  });
+}
+
+function renderCampSite(){
+  const m={};
+  campFiltered().forEach(r=>{
+    const site=r.account_name||"未知", goal=goalOf(r.campaign_name), k=site+"|"+goal;
+    if(!m[k]) m[k]={site,goal,n:0,cost:0,budget:0,val:0};
+    const v=m[k]; v.n++; v.cost+=r.cost; v.budget+=r.budget; v.val+=r.conv_value;
+  });
+  const order=["全球站-new","全球站-old","德国站","英国站","法国站","意大利站"];
+  const rows=Object.values(m).sort((a,b)=>{
+    const d=order.indexOf(a.site)-order.indexOf(b.site);
+    return d||GOALS.indexOf(a.goal)-GOALS.indexOf(b.goal);
+  });
+  $("#t_csite tbody").innerHTML=rows.map(v=>
+    `<tr><td><b>${v.site}</b></td><td><span class="pill">${v.goal}</span></td><td class="num">${v.n}</td><td class="num">${usd(v.cost)}</td>`+
+    `<td class="num">${usd(v.budget)}</td><td class="num">${v.budget?((v.cost/(v.budget*campData.days))*100).toFixed(0)+"%":"-"}</td>`+
+    `<td class="num">${v.cost?(v.val/v.cost).toFixed(2):"-"}</td></tr>`).join("");
+}
+
+function renderCampType(){
+  const m={};
+  campFiltered().forEach(r=>{
+    const ch=r.channel||"UNKNOWN", goal=goalOf(r.campaign_name), k=ch+"|"+goal;
+    if(!m[k]) m[k]={ch,goal,n:0,cost:0,val:0};
+    const v=m[k]; v.n++; v.cost+=r.cost; v.val+=r.conv_value;
+  });
+  const total=Object.values(m).reduce((s,v)=>s+v.cost,0);
+  const rows=Object.values(m).sort((a,b)=>b.cost-a.cost);
+  $("#t_ctype tbody").innerHTML=rows.map(v=>
+    `<tr><td><span class="pill">${CHN[v.ch]||v.ch}</span></td><td><span class="pill">${v.goal}</span></td><td class="num">${v.n}</td><td class="num">${usd(v.cost)}</td>`+
+    `<td class="num">${total?(v.cost/total*100).toFixed(1)+"%":"-"}</td><td class="num">${v.cost?(v.val/v.cost).toFixed(2):"-"}</td></tr>`).join("");
+}
+
+function renderCampTop(){
+  const rows=campData.records.filter(r=>r.cost>0).slice().sort((a,b)=>b.cost-a.cost).slice(0,10);
+  $("#t_ctop tbody").innerHTML=rows.map((r,i)=>
+    `<tr><td>${i+1}</td><td>${r.account_name}</td><td title="${r.campaign_name}" class="camp-name">${r.campaign_name}</td>`+
+    `<td class="num">${usd(r.cost)}</td><td class="num">${usd(r.prev_cost)}</td><td class="num">${chgCell(r)}</td>`+
+    `<td class="num">${roasCell(r)}</td></tr>`).join("");
+}
+
+function renderCampQuad(){
+  const rows=campData.records.filter(r=>r.cost>0);
+  const costs=rows.map(r=>r.cost).sort((a,b)=>a-b);
+  const med=costs.length?costs[Math.floor(costs.length/2)]:0;
+  const mid=costs.length>1?(costs[Math.floor(costs.length/2)-1]+costs[Math.floor(costs.length/2)])/2:med;
+  const q={star:[],grow:[],watch:[],poor:[]};
+  rows.forEach(r=>{
+    const high=r.cost>=mid, good=(r.roas||0)>=1;
+    if(high&&good) q.star.push(r);
+    else if(!high&&good) q.grow.push(r);
+    else if(high&&!good) q.poor.push(r);
+    else q.watch.push(r);
+  });
+  const box=(cls,title,desc,list)=>`<div class="q ${cls}"><div class="qt">${title}</div><div class="qn">${list.length}</div><div class="qd">${desc}</div></div>`;
+  $("#c_quad").innerHTML=
+    box("good","加大投入","高消耗 · ROAS达标",q.star)+
+    box("info","潜力待放","低消耗 · ROAS达标",q.grow)+
+    box("warn","优先优化","高消耗 · ROAS不达标",q.poor)+
+    box("mute","观察/控制","低消耗 · ROAS不达标",q.watch);
+}
+
+function renderCampTrend(){
+  const svg=$("#ctrend");
+  if(!campSelected||!campSelected.daily||!campSelected.daily.length){
+    svg.innerHTML='<text x="600" y="100" text-anchor="middle" fill="#94a3b8" font-size="14">点击总览表中的系列名查看趋势</text>';
+    $("#ctrend_name").textContent="未选择系列";
+    return;
+  }
+  const r=campSelected;
+  $("#ctrend_name").textContent=`${r.account_name} · ${r.campaign_name} · 区间消耗 ${usd(r.cost)}`;
+  const d=r.daily, W=1200,H=200,pad=30;
+  const max=Math.max(...d.map(x=>x.cost),1);
+  const px=i=>pad+(W-2*pad)*(d.length>1?i/(d.length-1):0.5);
+  const py=v=>H-pad-(H-2*pad)*(v/max);
+  const pts=d.map((x,i)=>[px(i),py(x.cost)]);
+  const line=pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ");
+  const area=line+` L ${pts[pts.length-1][0].toFixed(1)} ${H-pad} L ${pts[0][0].toFixed(1)} ${H-pad} Z`;
+  let g="";
+  for(let i=0;i<=4;i++){ const y=pad+(H-2*pad)*i/4; g+=`<line x1="${pad}" y1="${y}" x2="${W-pad}" y2="${y}" stroke="#eef1f5" stroke-width="1"/>`; }
+  const dots=pts.map((p,i)=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="#185FA5"><title>${d[i].date}: ${usd(d[i].cost)}</title></circle>`).join("");
+  const labels=d.map((x,i)=>`<text x="${px(i).toFixed(1)}" y="${H-8}" text-anchor="middle" fill="#94a3b8" font-size="11">${x.date.slice(5)}</text>`).join("");
+  svg.innerHTML=g+`<path d="${area}" fill="#e8f0f8"/><path d="${line}" fill="none" stroke="#185FA5" stroke-width="2.5" stroke-linejoin="round"/>`+dots+labels;
+}
+
+function renderCampExtra(){
+  const all=campData.extra||[];
+  const rows=all.slice((campExtraPage-1)*CAMP_CAP,campExtraPage*CAMP_CAP);
+  $("#t_cextra tbody").innerHTML=rows.length?rows.map(r=>
+    `<tr><td>${r.account_name}</td><td title="${r.campaign_name}" class="camp-name">${r.campaign_name}</td>`+
+    `<td><span class="pill">${CHN[r.channel]||r.channel}</span></td><td class="num">${usd(r.cost)}</td>`+
+    `<td class="num">${fmt(r.conversions)}</td><td class="num">${roasCell(r)}</td><td class="num">${r.last_active||"-"}</td></tr>`).join("")
+    :'<tr><td colspan="7" style="text-align:center;color:var(--tx2);padding:20px">无</td></tr>';
+  const tp=Math.ceil(all.length/CAMP_CAP);
+  $("#cextra_more").innerHTML=tp>1?`共 ${all.length} 个 · 第 ${campExtraPage}/${tp} 页 <button class="pgbtn" data-p="prev"${campExtraPage<=1?" disabled":""}>‹ 上一页</button><button class="pgbtn" data-p="next"${campExtraPage>=tp?" disabled":""}>下一页 ›</button>`:`共 ${all.length} 个`;
+}
+
+function renderCampaign(){
+  if(!campData) return;
+  // 区间内有消耗、但当前未在启用名单的系列，一并计入上方总览统计
+  if(!campData._merged){
+    (campData.extra||[]).forEach(r=>{ if(!r.daily) r.daily=[]; campData.records.push(r); });
+    campData._merged=true;
+  }
+  initCampFilters();
+  renderCampTable();
+  renderCampSite();
+  renderCampType();
+  renderCampTop();
+  renderCampQuad();
+  renderCampTrend();
+  renderCampExtra();
+}
+
+["#c_site","#c_channel","#c_goal","#c_status"].forEach(sel=>$(sel).addEventListener("change",e=>{
+  if(sel==="#c_site") campSite=e.target.value;
+  else if(sel==="#c_channel") campChannel=e.target.value;
+  else if(sel==="#c_goal") campGoal=e.target.value;
+  else campStatus=e.target.value;
+  campPage=1; renderCampTable(); renderCampSite(); renderCampType();
+}));
+$("#t_camp thead").addEventListener("click",e=>{
+  const th=e.target.closest("th"); if(!th||!th.className.includes("num")) return;
+  const idx=[...th.parentNode.children].indexOf(th);
+  const keys=["account_name","campaign_name","channel","budget","cost","budget_usage","change_pct","impressions","clicks","ctr","cpc","conversions","cpa","roas","active_days"];
+  const k=keys[idx]; if(!k) return;
+  campSort={key:k,dir:campSort.key===k?-campSort.dir:(typeof campData.records[0][k]==="string"?1:-1)};
+  campPage=1; renderCampTable();
+});
+$("#camp_more").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b||b.disabled) return;
+  const tp=Math.ceil(campFiltered().length/CAMP_CAP);
+  campPage=b.dataset.p==="prev"?Math.max(1,campPage-1):Math.min(tp,campPage+1);
+  renderCampTable();
+});
+$("#cextra_more").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b||b.disabled) return;
+  const tp=Math.ceil((campData.extra||[]).length/CAMP_CAP);
+  campExtraPage=b.dataset.p==="prev"?Math.max(1,campExtraPage-1):Math.min(tp,campExtraPage+1);
+  renderCampExtra();
+});
+
+// ===== 重点产品周报 =====
+let pwData=null;
+const PW_SITES=["全球站-US","全球站-EU","全球站-CA","全球站-AU","德国站","英国站","法国站","意大利站"];
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+function initPw(){
+  $("#pw_site").innerHTML='<option value="all">全部站点</option>'+PW_SITES.map(s=>`<option value="${s}">${s}</option>`).join("");
+  // 默认锚点：上一个完整周的周一
+  const d=new Date(), off=(d.getDay()+6)%7+7;
+  d.setDate(d.getDate()-off);
+  $("#pw_anchor").value=ymd(d);
+  ["#pw_site","#pw_scope","#pw_metric","#pw_weeks","#pw_anchor"].forEach(s=>$(s).addEventListener("change",pwFetch));
+}
+async function pwFetch(){
+  const site=$("#pw_site").value, weeks=$("#pw_weeks").value, anchor=$("#pw_anchor").value;
+  if(!anchor){return}
+  const scope=$("#pw_scope").value;
+  const url=`/api/data?module=product_weekly&account=${encodeURIComponent(site)}&anchor=${anchor}&weeks=${weeks}&enabled=${scope}`;
+  $("#pw_content").innerHTML='<div class="hint">加载中…</div>';
+  try{
+    pwData=await fetch(url).then(r=>r.json());
+    renderPw();
+  }catch(e){ $("#pw_content").innerHTML=`<div class="hint">加载失败：${esc(e.message)}</div>`; }
+}
+function pwChg(v){
+  if(v==null) return '<span class="pw-flat">—</span>';
+  const c=v>0?"pw-up":v<0?"pw-dn":"pw-flat";
+  return `<span class="${c}">${v>0?"+":""}${v}%</span>`;
+}
+function renderPw(){
+  if(!pwData){return}
+  const view=$("#pw_metric").value;
+  const showAds=view==="all"||view==="ads", showSales=view==="all"||view==="sales";
+  // 列顺序贴合参考看板：花费→日均→转化价值→购物→客单价→ROI→ACOS→CPA→点击→CPC→转化率→店铺数据
+  const ALL_COLS=[["时间","k"],["花费金额","cost"],["日均花费","daily_cost"],["购物转化价值","conv_value"],
+    ["购物","conversions"],["客单价","aov"],["ROI","roi"],["ACOS","acos"],["CPA","cpa"],
+    ["独立网站点击量","clicks"],["CPC","cpc"],["转化率","cvr"]];
+  const ADS_KEYS=new Set(["k","cost","daily_cost","clicks","cpc","cvr","cpa"]);
+  const SALES_KEYS=new Set(["k","conv_value","conversions","aov","roi","acos"]);
+  const cols=ALL_COLS.filter(([l,key])=>view==="all"||(showAds&&ADS_KEYS.has(key))||(showSales&&SALES_KEYS.has(key)));
+  const fmtCell=(key,v)=>{
+    if(key==="k") return esc(v);
+    if(v==null) return '<span class="empty">—</span>';
+    if(key==="cost"||key==="daily_cost"||key==="conv_value") return usd(v);
+    if(key==="cvr"||key==="acos") return v+"%";
+    if(key==="roi") return v+"x";
+    if(key==="conversions") return Number(v).toLocaleString("en-US",{maximumFractionDigits:1});
+    return fmt(v);
+  };
+  const head=cols.map(([l])=>`<th>${l}</th>`).join("");
+  let html="";
+  const groups=pwData.groups||[];
+  if(!groups.length){ html='<div class="hint">所选条件下暂无数据</div>'; }
+  for(const g of groups){
+    // 该站点最近一周是否有消耗，用于标题提示
+    let siteCost=0;
+    g.products.forEach(p=>{const r=p.rows[p.rows.length-1]; if(r) siteCost+=r.cost||0});
+    html+=`<div class="pw-group"><h3>${esc(g.site)}<small>${(pwData.weeks||[]).length} 周 · 最近一周消耗 ${usd(siteCost)}</small></h3>`;
+    for(const p of g.products){
+      const names=(p.campaign_names||[]).map(esc).join("、");
+      html+=`<div class="pw-prod"><h4>${esc(p.name)}<span class="tag" title="${names}">${p.campaigns} 个广告系列</span></h4>`;
+      html+=`<div class="pw-wrap"><table class="pw-table"><thead><tr>${head}</tr></thead><tbody>`;
+      for(const r of p.rows){
+        html+="<tr>"+cols.map(([l,key])=>`<td>${fmtCell(key,key==="k"?r.label:r[key])}</td>`).join("")+"</tr>";
+      }
+      // 环比行
+      html+='<tr class="wow"><td>环比</td>';
+      for(let i=1;i<cols.length;i++){
+        html+=`<td>${pwChg(p.wow[cols[i][1]])}</td>`;
+      }
+      html+="</tr></tbody></table></div></div>";
+    }
+    html+="</div>";
+  }
+  const un=pwData.unmatched||{};
+  if(un.count>0){
+    html+=`<div class="pw-note">未归入三类产品的广告系列 ${un.count} 个（区间消耗 ${usd(un.cost)}）未纳入本表——多为 FDM 基础款、活动、干燥箱等其他产品线。工程材料/树脂按命名关键词归类（含"工程 / 树脂 / resin"），AMS heater 按产品链接抓取。</div>`;
+  }
+  html+='<div class="pw-note">口径：工程材料/树脂按广告系列命名分类（来自 daily.json）；<b>AMS heater 按产品链接抓取消耗</b>（final_url + asset_url 两数据源相加，覆盖德/英/法/意 + 全球站产品页，已排除 AMS Lite），全球站按系列名的 us/eu/ca/au 细分美国/欧洲/加拿大/澳大利亚。ROI = 转化价值 ÷ 花费，ACOS = 花费 ÷ 转化价值，购物 = 转化次数。环比 = 最近一周 vs 前一周。</div>';
+  $("#pw_content").innerHTML=html;
+}
+
+// ===== 店铺销售周报（Shopify） =====
+let spData=null;
+const SP_SITES=PW_SITES;
+function initSp(){
+  $("#sp_site").innerHTML='<option value="all">全部站点</option>'+SP_SITES.map(s=>`<option value="${s}">${s}</option>`).join("");
+  const d=new Date(), off=(d.getDay()+6)%7+7;
+  d.setDate(d.getDate()-off);
+  $("#sp_anchor").value=ymd(d);
+  ["#sp_site","#sp_weeks","#sp_anchor"].forEach(s=>$(s).addEventListener("change",spFetch));
+}
+async function spFetch(){
+  const site=$("#sp_site").value, weeks=$("#sp_weeks").value, anchor=$("#sp_anchor").value;
+  if(!anchor) return;
+  const url=`/api/data?module=shopify_weekly&account=${encodeURIComponent(site)}&anchor=${anchor}&weeks=${weeks}`;
+  $("#sp_content").innerHTML='<div class="hint">加载中…</div>';
+  try{
+    spData=await fetch(url).then(r=>r.json());
+    renderSp();
+  }catch(e){ $("#sp_content").innerHTML=`<div class="hint">加载失败：${esc(e.message)}</div>`; }
+}
+function renderSp(){
+  if(!spData) return;
+  const groups=spData.groups||[];
+  if(!groups.length){ $("#sp_content").innerHTML='<div class="hint">暂无店铺订单数据（先运行 shopify_fetch.py 抓取）</div>'; return; }
+  let html="";
+  // 汇总条
+  const last=groups.map(g=>g.rows[g.rows.length-1]).filter(Boolean);
+  const totOrders=last.reduce((s,r)=>s+r.orders,0), totAmt=last.reduce((s,r)=>s+r.amount,0), totCost=last.reduce((s,r)=>s+r.cost,0), totNet=last.reduce((s,r)=>s+r.net,0);
+  html+=`<div class="kpis" style="margin-bottom:16px">`+
+    kpiCard("最近周订单数", fmt(totOrders), "单")+
+    kpiCard("最近周销售额", usd(totAmt), "USD")+
+    kpiCard("最近周Google消耗", usd(totCost), "USD")+
+    kpiCard("整体Google ACOS", totNet?(totCost/totNet*100).toFixed(2)+"%":"-", "Google消耗÷店铺净销售额")+
+    `</div>`;
+  for(const g of groups){
+    const lastRow=g.rows[g.rows.length-1]||{orders:0,amount:0,cost:0};
+    html+=`<div class="pw-group"><h3>${esc(g.site)}<small>${(spData.weeks||[]).length} 周 · 最近周 ${lastRow.orders} 单 / ${usd(lastRow.amount)}</small></h3>`;
+    html+=`<div class="pw-wrap"><table class="pw-table"><thead><tr>
+      <th>时间</th><th>订单数</th><th>销售额(USD)</th><th>退款(USD)</th><th>净销售额</th><th>客单价</th><th>Google消耗</th><th>Google ACOS</th>
+    </tr></thead><tbody>`;
+    for(const r of g.rows){
+      const rc=r.acos==null?'—':`<span class="${r.acos<=20?'roas-good':r.acos<=50?'roas-mid':'roas-low'}">${r.acos}%</span>`;
+      html+=`<tr><td>${esc(r.k)}</td><td>${fmt(r.orders)}</td><td>${usd(r.amount)}</td><td>${r.refund?usd(r.refund):'—'}</td><td>${usd(r.net)}</td><td>${usd(r.aov)}</td><td>${usd(r.cost)}</td><td>${rc}</td></tr>`;
+    }
+    html+="</tbody></table></div></div>";
+  }
+  html+='<div class="pw-note">口径：订单数据来自各 Shopify 店铺 Admin API（销售额按当期汇率换算 USD，扣退款得净销售额）；Google消耗来自 Google Ads 抓取的 daily.json，全球站按系列名 us/eu/ca/au 归属，<b>不包含 Facebook 等其他渠道投放</b>。<b>Google ACOS = Google消耗 ÷ 店铺净销售额 × 100%</b>，百分比越低越好；分母含自然流量与复购，故低于 Google 后台归因 ACOS，请作为店铺整体健康的参考而非 Google 广告单独归因。数据更新于 '+(spData.data_date||'—')+'。</div>';
+  $("#sp_content").innerHTML=html;
+}
+
+async function load(){
+  // search_term 数据量大(4MB+)且只在搜索词表用，拆出来后台加载，不阻塞主渲染
+  const searchTermPromise = fetch(qs("search_term")).then(r=>r.json()).then(d=>{ fillTable("#t_st", d.records, r=>`<tr><td><b>${r.search_term}</b></td><td>${r.ad_group}</td><td>${r.campaign_name}</td><td class="num">${usd(r.cost)}</td><td class="num">${fmt(r.impressions)}</td><td class="num">${fmt(r.clicks)}</td><td class="num">${r.ctr}%</td><td class="num">${usd(r.cpc)}</td><td class="num">${fmt(r.conversions)}</td></tr>`, 50, "#st_more"); }).catch(e=>console.warn("搜索词加载失败",e));
+  const [k,c,d,g,bf,u,kw,bd,bc,wk,cp,kl] = await Promise.all(["kpis","channel","daily","geo","bf_links","final_url","keyword","budget","budget_channel","weekly_budget","campaigns","key_links"].map(m=>fetch(qs(m)).then(r=>r.json())));
+  campData=cp; campPage=1; campExtraPage=1;
+  if(typeof campSelected!=="undefined"&&campSelected){ campSelected=null; }
+  renderCampaign();
+  renderKpis(k);
+  curTotalCost = k.cost||0;
+  renderBudget(bd);
+  lastBC = bc.records || [];
+  renderBudgetChannel();
+  lastWeek = wk;
+  renderWeeklyBudget();
+  renderGlobalBudget();
+  renderTrend(d.records);
+  const totalCost = c.records.reduce((s,x)=>s+x.cost,0);
+  // 各广告类型预算（按当前站点筛选，来自系列级预算明细）
+  const chBudgets = {};
+  lastBC.filter(r=>curAccount==="all"||r.account_id===curAccount)
+        .forEach(r=>chBudgets[r.channel]=(chBudgets[r.channel]||0)+r.budget_micros/1e6);
+  fillTable("#t_channel", c.records, r=>`<tr><td><span class="pill">${CHN[r.channel]||r.channel}</span></td><td class="num">${chBudgets[r.channel]?usd(chBudgets[r.channel]):"-"}</td><td class="num">${usd(r.cost)}</td><td class="num">${shareBar(r.cost,totalCost)}</td><td class="num">${fmt(r.impressions)}</td><td class="num">${fmt(r.clicks)}</td><td class="num">${r.ctr}%</td><td class="num">${usd(r.cpc)}</td><td class="num">${fmt(r.conversions)}</td><td class="num">${r.roas||"-"}</td></tr>`);
+  geoRows = g.records;
+  if(geoCompare){
+    // 上期 = 所选区间往前推等长时间（如选"近7天"即上周）
+    const s = new Date(range.start+"T00:00:00"), e = new Date(range.end+"T00:00:00");
+    const len = Math.round((e-s)/864e5)+1;
+    const pe = new Date(s.getTime()-864e5), ps = new Date(pe.getTime()-(len-1)*864e5);
+    const prevG = await fetch(`/api/data?module=geo&account=${curAccount}&start=${ymd(ps)}&end=${ymd(pe)}`).then(r=>r.json());
+    geoPrevRows = prevG.records||[];
+  } else {
+    geoPrevRows = [];
+  }
+  renderGeo();
+  bfRows = bf.records;
+  if(bfCompare){
+    // 上期 = 所选区间往前推等长时间（如选"近7天"即上一周）
+    const s = new Date(range.start+"T00:00:00"), e = new Date(range.end+"T00:00:00");
+    const len = Math.round((e-s)/864e5)+1;
+    const pe = new Date(s.getTime()-864e5), ps = new Date(pe.getTime()-(len-1)*864e5);
+    const prevB = await fetch(`/api/data?module=bf_links&account=${curAccount}&start=${ymd(ps)}&end=${ymd(pe)}`).then(r=>r.json());
+    bfPrevRows = prevB.records||[];
+  } else {
+    bfPrevRows = [];
+  }
+  renderBF();
+  klData = kl; renderKL();
+  uRows = u.records;
+  renderFUOptions();
+  renderFU();
+  fillTable("#t_kw", kw.records, r=>`<tr><td><b>${r.keyword}</b></td><td>${r.match_type}</td><td>${r.ad_group}</td><td class="num">${usd(r.cost)}</td><td class="num">${fmt(r.impressions)}</td><td class="num">${fmt(r.clicks)}</td><td class="num">${r.ctr}%</td><td class="num">${usd(r.cpc)}</td><td class="num">${fmt(r.conversions)}</td><td class="num">${usd(r.cpa)}</td></tr>`, 50, "#kw_more");
+  // 搜索词表由 searchTermPromise 独立渲染，load 不等待它，避免拖慢主界面响应
+}
+
+// 数据新鲜度：上次更新时间 + 下次自动刷新倒计时
+function fmtDur(ms){
+  if(ms<0) return "即将刷新";
+  const m = Math.floor(ms/60000), h = Math.floor(m/60);
+  return h>0 ? `${h} 小时 ${m%60} 分` : `${Math.max(1,m)} 分钟`;
+}
+async function renderFreshness(){
+  try{
+    const s = await (await fetch("/api/freshness")).json();
+    const el = $("#freshness");
+    el.classList.remove("bad","busy");
+    const stamp = s.data_updated_at ? s.data_updated_at.slice(5,16).replace("T"," ") : "—";
+    if(s.quota && s.quota.exhausted){
+      el.classList.add("bad");
+      el.textContent = `更新于 ${stamp} · ⛔ API 配额耗尽，预计 ${s.quota.recover_at} 恢复后自动补抓`;
+      return;
+    }
+    if(s.running){
+      el.classList.add("busy");
+      el.textContent = `⏳ 正在刷新数据…（约 2~3 分钟） · 上次更新 ${stamp}`;
+      return;
+    }
+    const now = Date.now();
+    const ago = s.data_updated_at ? fmtDur(now - new Date(s.data_updated_at).getTime()) : "—";
+    const nxt = s.next_run_at ? ` · 下次自动刷新 ${s.next_run_at.slice(11,16)}（还有 ${fmtDur(new Date(s.next_run_at).getTime()-now)}）` : "";
+    el.textContent = `更新于 ${stamp}（${ago}前）${nxt}`;
+    const el2 = $("#cfresh");
+    if(el2){ el2.className = el.className; el2.textContent = el.textContent; }
+  }catch(e){}
+}
+
+function pollRefresh(t0){
+  const timer = setInterval(async ()=>{
+    const s = await (await fetch("/api/refresh_status")).json();
+    if(!s.running){
+      clearInterval(timer);
+      $("#refresh").disabled = false;
+      if(s.quota && s.quota.exhausted){
+        $("#refreshinfo").innerHTML = `⛔ <b>Google Ads API 每日操作配额已耗尽</b>（explorer access），本轮未抓到新数据；预计 <b>${s.quota.recover_at}</b> 恢复，届时数据会自动补上。历史数据不受影响。`;
+      } else {
+        $("#refreshinfo").textContent = s.ok? "✅ 刷新完成 "+s.finished_at.slice(11) : "❌ 刷新失败，查看服务端日志";
+      }
+      load();
+      renderFreshness();
+    } else if(s.quota && s.quota.exhausted){
+      $("#refreshinfo").innerHTML = `⛔ <b>API 每日配额已耗尽</b>，预计 ${s.quota.recover_at} 恢复（历史数据不受影响）`;
+    } else if(t0){
+      const e = Math.floor((Date.now()-t0)/1000);
+      $("#refreshinfo").textContent = `刷新中… 已进行 ${Math.floor(e/60)}分${String(e%60).padStart(2,"0")}秒（全量 6 账户约需 10 分钟）`;
+    }
+  }, 5000);
+}
+$("#refresh").onclick = async ()=>{
+  $("#refresh").disabled = true;
+  const t0 = Date.now();
+  $("#refreshinfo").textContent = "刷新中…（全量 6 账户约需 10 分钟，完成后自动更新页面）";
+  await fetch("/api/refresh",{method:"POST"});
+  renderFreshness();
+  pollRefresh(t0);
+};
+// 页面加载时同步后台状态：刷新进行中 / 配额耗尽告警
+(async()=>{ try{
+  const s = await (await fetch("/api/refresh_status")).json();
+  if(s.running){
+    $("#refresh").disabled = true;
+    $("#refreshinfo").textContent = "后台正在刷新数据（他人已触发），完成后自动恢复";
+    pollRefresh(null);
+  } else if(s.quota && s.quota.exhausted){
+    $("#refreshinfo").innerHTML = `⛔ <b>Google Ads API 每日操作配额已耗尽</b>（explorer access），当前显示的为最后一次成功抓取的数据；预计 <b>${s.quota.recover_at}</b> 恢复后自动补上。`;
+  }
+}catch(e){} })();
+
+load();
+initPw(); pwFetch();   // 重点产品周报：独立筛选，首次加载
+initSp(); spFetch();   // 店铺销售周报：独立筛选，首次加载
+renderFreshness();
+setInterval(renderFreshness, 30000);   // 倒计时每 30 秒更新
+
+// 时间进度随真实时间流逝，每 5 分钟单独刷新预算表
+setInterval(async()=>{ try{ renderBudget(await (await fetch(qs("budget"))).json()); }catch(e){} }, 300000);
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+/accounts.json
+/google_ads_config.json
+/shopify_config.json
+/shopify_token.env
+/oauth_auth.py
+/data/monitor/
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/

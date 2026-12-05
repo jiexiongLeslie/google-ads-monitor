@@ -1191,8 +1191,154 @@ function initSmoothDetails(container){
       );
       detailsAnimations.set(details,anim);
       anim.onfinish=()=>{detailsAnimations.delete(details);};
+      animateNumbersIn(body,{selector:".pw-table td:not(:first-child)",duration:340,stagger:10,maxDelay:120});
     }
   });
+}
+
+// Unified batched numeric roll-up / tween engine (1 shared rAF per container).
+const numAnimFrames=new WeakMap();
+const numMemory=new WeakMap();
+const NUM_TOKEN_RE=/(?<![A-Za-z0-9_.\-/])(-?\$?|\$-?)(\d{1,3}(?:,\d{3})*(?:\.\d+)?|\d+(?:\.\d+)?)(k|%|×|x)?(?![A-Za-z0-9_.\-/])/g;
+function formatNumToken(value,spec){
+  const neg=value<0;
+  const abs=Math.abs(value);
+  const rounded=spec.decimals===0?Math.round(abs):abs;
+  const body=spec.useComma
+    ?rounded.toLocaleString("en-US",{minimumFractionDigits:spec.decimals,maximumFractionDigits:spec.decimals})
+    :(spec.decimals===0?String(rounded):rounded.toFixed(spec.decimals));
+  return (neg?"-":"")+spec.currency+body+spec.suffix;
+}
+function collectNumericTokens(text){
+  const parts=[];
+  let last=0, hasToken=false;
+  NUM_TOKEN_RE.lastIndex=0;
+  let m;
+  while((m=NUM_TOKEN_RE.exec(text))!==null){
+    if(m.index>last) parts.push({raw:text.slice(last,m.index)});
+    const rawPrefix=m[1]||"", numStr=m[2], suffix=m[3]||"";
+    const neg=rawPrefix.includes("-");
+    const currency=rawPrefix.includes("$")?"$":"";
+    const cleaned=numStr.replace(/,/g,"");
+    const target=(neg?-1:1)*Number(cleaned);
+    const dot=cleaned.indexOf(".");
+    const decimals=dot>=0?cleaned.length-dot-1:0;
+    const useComma=numStr.includes(",")||Math.abs(target)>=1000;
+    parts.push({
+      original:m[0],currency,suffix,target,decimals,useComma,start:0
+    });
+    if(Number.isFinite(target)) hasToken=true;
+    last=m.index+m[0].length;
+  }
+  if(!hasToken) return null;
+  if(last<text.length) parts.push({raw:text.slice(last)});
+  return parts;
+}
+function snapshotNumbers(container,selector,keyFn){
+  const map=new Map();
+  if(!container) return map;
+  const nodes=selector?[...container.querySelectorAll(selector)]:[container];
+  nodes.forEach((el,idx)=>{
+    const key=keyFn?keyFn(el,idx):String(idx);
+    const vals=[];
+    const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+    let n;
+    while((n=walker.nextNode())){
+      if(!n.nodeValue||!n.nodeValue.trim()) continue;
+      if(n.parentElement?.closest(".sr-text,[data-metric]")) continue;
+      NUM_TOKEN_RE.lastIndex=0;
+      let m;
+      while((m=NUM_TOKEN_RE.exec(n.nodeValue))!==null){
+        const neg=(m[1]||"").includes("-");
+        vals.push((neg?-1:1)*Number(m[2].replace(/,/g,"")));
+      }
+    }
+    if(vals.length) map.set(key,vals);
+  });
+  return map;
+}
+function animateNumbersIn(container,options={}){
+  if(!container||reducedMotion.matches) return;
+  const prevId=numAnimFrames.get(container);
+  if(prevId){cancelAnimationFrame(prevId);numAnimFrames.delete(container);}
+  const {selector="td.num",duration=320,stagger=0,maxDelay=110,prevMap=null,keyFn=null}=options;
+  const elements=selector?[...container.querySelectorAll(selector)]:[container];
+  const entries=[];
+  elements.forEach((el,elIdx)=>{
+    const key=keyFn?keyFn(el,elIdx):String(elIdx);
+    const prevVals=prevMap?.get(key)||null;
+    let valCursor=0;
+    const rowEl=el.closest("tr,.budget-row,.rank-row,.kpi,.sr");
+    const rowIdx=rowEl?Math.max(0,[...rowEl.parentElement.children].indexOf(rowEl)):elIdx;
+    const delay=stagger?Math.min(rowIdx*stagger,maxDelay):0;
+    const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+    let node;
+    while((node=walker.nextNode())){
+      const text=node.nodeValue;
+      if(!text||!text.trim()) continue;
+      if(node.parentElement?.closest(".sr-text,[data-metric]")) continue;
+      const parts=collectNumericTokens(text);
+      if(!parts) continue;
+      let changed=false;
+      parts.forEach(part=>{
+        if(part.raw!=null) return;
+        const from=prevVals&&Number.isFinite(prevVals[valCursor])?prevVals[valCursor]:0;
+        valCursor++;
+        part.start=from;
+        if(from!==part.target) changed=true;
+      });
+      if(changed) entries.push({node,parts,original:text,delay});
+    }
+  });
+  if(!entries.length) return;
+  const renderEntry=(entry,p)=>{
+    if(!entry.node.isConnected) return;
+    if(p>=1){entry.node.nodeValue=entry.original;return;}
+    const eased=1-(1-p)**3;
+    let out="";
+    for(const part of entry.parts){
+      if(part.raw!=null) out+=part.raw;
+      else out+=formatNumToken(part.start+(part.target-part.start)*eased,part);
+    }
+    entry.node.nodeValue=out;
+  };
+  entries.forEach(entry=>renderEntry(entry,0));
+  let startAt=0;
+  function tick(ts){
+    if(!container.isConnected){numAnimFrames.delete(container);return;}
+    if(!startAt) startAt=ts;
+    const elapsed=ts-startAt;
+    let pending=false;
+    for(const entry of entries){
+      const local=elapsed-entry.delay;
+      if(local<=0){pending=true;continue;}
+      const p=reducedMotion.matches?1:Math.min(1,local/duration);
+      renderEntry(entry,p);
+      if(p<1) pending=true;
+    }
+    if(pending) numAnimFrames.set(container,requestAnimationFrame(tick));
+    else numAnimFrames.delete(container);
+  }
+  numAnimFrames.set(container,requestAnimationFrame(tick));
+}
+function animateSingleNumber(el,from,to,format,duration=280){
+  if(!el||!Number.isFinite(to)) return;
+  const prevId=numAnimFrames.get(el);
+  if(prevId){cancelAnimationFrame(prevId);numAnimFrames.delete(el);}
+  const start=Number.isFinite(from)?from:0;
+  if(reducedMotion.matches||format(start)===format(to)){el.textContent=format(to);return;}
+  el.textContent=format(start);
+  let startAt=0;
+  function step(ts){
+    if(!el.isConnected){numAnimFrames.delete(el);return;}
+    if(!startAt) startAt=ts;
+    const p=reducedMotion.matches?1:Math.min(1,(ts-startAt)/duration);
+    const val=p===1?to:start+(to-start)*(1-(1-p)**3);
+    el.textContent=format(val);
+    if(p<1) numAnimFrames.set(el,requestAnimationFrame(step));
+    else numAnimFrames.delete(el);
+  }
+  numAnimFrames.set(el,requestAnimationFrame(step));
 }
 const mobileLayout=matchMedia("(max-width:860px)");
 const sidebar=$("#sidebar"), nav=$("#nav"), navToggle=$("#mobile-nav-toggle"), navCollapse=$("#nav-collapse");
@@ -1679,6 +1825,7 @@ function renderWithMetrics(container,html,scope){
   const compatible=scope===container.dataset.metricScope;
   const hadNodes=container.querySelectorAll("[data-metric]").length>0;
   const previous=new Map([...container.querySelectorAll("[data-metric]")].map(node=>[node.dataset.metric,node]));
+  const prevSubNums=snapshotNumbers(container,".kpi .s",(el,i)=>el.closest(".kpi")?.querySelector("[data-metric]")?.dataset.metric||String(i));
   container.innerHTML=html;
   container.dataset.metricScope=scope;
   if(!hadNodes&&!reducedMotion.matches){
@@ -1689,32 +1836,48 @@ function renderWithMetrics(container,html,scope){
   }
   const frames=[];
   metricFrames.set(container,frames);
-  container.querySelectorAll("[data-metric]").forEach(element=>{
+  container.querySelectorAll("[data-metric]").forEach((element,idx)=>{
+    if(element.dataset.value==="") return;
     const before=previous.get(element.dataset.metric);
-    if(!before||before.dataset.value===""||element.dataset.value===""||element.dataset.unit!==before.dataset.unit) return;
-    const target=Number(element.dataset.value), oldValue=Number(before.dataset.value);
+    const target=Number(element.dataset.value);
     const unit=element.dataset.unit, format=metricFormats[unit];
-    const change=target-oldValue, start=Number(before.dataset.shown);
-    if(compatible&&format(target)!==format(oldValue)){
-      const delta=element.parentElement.querySelector(".metric-delta");
-      if(delta){
-        const magnitude=unit==="percent"?fmt(Math.abs(change))+" 个百分点":format(Math.abs(change));
-        delta.textContent=(change>0?"↑ ":"↓ ")+magnitude;
-        delta.setAttribute("aria-label",(change>0?"较上次增加 ":"较上次减少 ")+magnitude);
-        delta.classList.add("is-shown");
+    const hasPrev=Boolean(before&&before.dataset.value!==""&&before.dataset.unit===unit);
+    const start=hasPrev?Number(before.dataset.shown):0;
+    if(hasPrev&&compatible){
+      const oldValue=Number(before.dataset.value);
+      const change=target-oldValue;
+      if(format(target)!==format(oldValue)){
+        const delta=element.parentElement.querySelector(".metric-delta");
+        if(delta){
+          const magnitude=unit==="percent"?fmt(Math.abs(change))+" 个百分点":format(Math.abs(change));
+          delta.textContent=(change>0?"↑ ":"↓ ")+magnitude;
+          delta.setAttribute("aria-label",(change>0?"较上次增加 ":"较上次减少 ")+magnitude);
+          delta.classList.add("is-shown");
+        }
       }
     }
-    if(reducedMotion.matches||!document.contains(element)||!Number.isFinite(start)||format(start)===format(target)) return;
+    if(reducedMotion.matches||!document.contains(element)||!Number.isFinite(start)||!Number.isFinite(target)||format(start)===format(target)) return;
+    const duration=hasPrev?300:400;
+    const delay=hasPrev?0:Math.min(idx*35,140);
     showMetricFrame(element,start);
-    let startedAt;
+    let startedAt=0;
     function step(timestamp){
       if(!element.isConnected) return;
-      startedAt??=timestamp;
-      const progress=reducedMotion.matches?1:Math.min(1,(timestamp-startedAt)/290);
+      if(!startedAt) startedAt=timestamp;
+      const local=timestamp-startedAt-delay;
+      if(local<=0){frames.push(requestAnimationFrame(step));return;}
+      const progress=reducedMotion.matches?1:Math.min(1,local/duration);
       showMetricFrame(element,progress===1?target:start+(target-start)*(1-(1-progress)**3));
       if(progress<1) frames.push(requestAnimationFrame(step));
     }
     frames.push(requestAnimationFrame(step));
+  });
+  animateNumbersIn(container,{
+    selector:".kpi .s",
+    duration:hadNodes?300:380,
+    stagger:hadNodes?0:30,
+    prevMap:prevSubNums,
+    keyFn:(el,i)=>el.closest(".kpi")?.querySelector("[data-metric]")?.dataset.metric||String(i)
   });
 }
 
@@ -1767,11 +1930,21 @@ function renderBudget(bd){
     return '<div class="budget-row'+selected+'" data-budget-account="'+esc(r.account_id)+'"><div class="budget-caption"><strong>'+esc(r.account_name)+'</strong>'+
       '<span>'+usd(r.cost_today)+' / '+usd(r.budget)+' · '+(progress==null?state:percent(progress)+' · '+state)+'</span></div>'+meter(progress)+'</div>';
   }).join("");
+  const prevBudgetNums=snapshotNumbers(container,".budget-caption span",(el)=>el.closest("[data-budget-account]")?.dataset.budgetAccount||"summary");
+  const hadBudget=prevBudgetNums.size>0;
   const totalBudget=bd.records.reduce((sum,r)=>sum+(r.budget||0),0);
   const totalCost=bd.records.reduce((sum,r)=>sum+(r.cost_today||0),0);
   container.innerHTML=rows
     ?rows+'<div class="budget-caption budget-summary"><strong>全部账户合计</strong><span>'+usd(totalCost)+' / '+usd(totalBudget)+'</span></div>'
     :'<p class="hint">暂无预算数据</p>';
+  animateNumbersIn(container,{
+    selector:".budget-caption span",
+    duration:hadBudget?300:380,
+    stagger:hadBudget?0:30,
+    maxDelay:180,
+    prevMap:prevBudgetNums,
+    keyFn:(el)=>el.closest("[data-budget-account]")?.dataset.budgetAccount||"summary"
+  });
   const budgetRows=[...container.querySelectorAll("[data-budget-account]")];
   const clockPct=Math.min(elapsed*100,100);
   budgetRows.forEach((row,index)=>{
@@ -1828,6 +2001,7 @@ function renderBudgetChannel(){
     `<tr><td><span class="pill">${CHN[ch]||ch}</span></td>${accs.map(a=>`<td class="num">${fmtCell(cell[a.account_id+"|"+ch], accTotals[a.account_id])}</td>`).join("")}<td class="num"><b>${fmtCell(chanTotals[ch], grandTotal)}</b></td></tr>`
   ).join("") +
   `<tr style="font-weight:600;border-top:2px solid var(--bd)"><td>合计</td>${accs.map(a=>`<td class="num">${usd(accTotals[a.account_id]||0)} <span style="color:var(--tx2);font-size:11px">(100%)</span></td>`).join("")}<td class="num">${usd(grandTotal)}</td></tr>`;
+  animateNumbersIn($("#t_bc"),{selector:"td.num",duration:320,stagger:14});
 }
 $("#bc_filter").addEventListener("change", ()=>{renderBudgetChannel();fadeBody($("#t_bc tbody"));});
 
@@ -1857,6 +2031,7 @@ function renderWeeklyBudget(){
     return `<tr><td><b>${d}</b></td>${accs.map(a=>`<td class="num">${fmtCell(cell[d+"|"+a.account_id], full[a.account_id])}</td>`).join("")}<td class="num"><b>${fmtCell(lineTotal, grandFull)}</b></td></tr>`;
   }).join("");
   t.querySelector("tfoot").innerHTML = `<tr><td>满额日预算（合计）</td>${accs.map(a=>`<td class="num">${usd(full[a.account_id]||0)} <span style="color:var(--tx2);font-size:11px">(100%)</span></td>`).join("")}<td class="num">${usd(grandFull)}</td></tr>`;
+  animateNumbersIn(t,{selector:"td.num",duration:320,stagger:14});
 }
 $("#week_filter").addEventListener("change", ()=>{renderWeeklyBudget();fadeBody($("#t_week tbody"));});
 
@@ -1904,6 +2079,7 @@ function renderGlobalBudget(){
   `<tr style="font-weight:600;border-top:2px solid var(--bd)"><td>合计</td>` +
   accs.map(a=>`<td class="num">${usd(accTotals[a.account_id]||0)} <span style="color:var(--tx2);font-size:11px">(100%)</span></td>`).join("") +
   `<td class="num">${usd(grand)}</td></tr>`;
+  animateNumbersIn($("#t_gb"),{selector:"td.num",duration:320,stagger:14});
 }
 $("#gb_filter").addEventListener("change", ()=>{renderGlobalBudget();fadeBody($("#t_gb tbody"));});
 
@@ -1957,7 +2133,9 @@ function renderRank(container,rankings,format,active="",holdOrder=false){
     if(row.interactive) element.setAttribute("aria-pressed",String(active===row.name));
     const fill=element.querySelector("i"), width=Math.max(0,row.value/max*100);
     fill.style.width=width+"%";
-    element.lastChild.textContent=format(row.value);
+    const prevVal=isNew?0:Number(element.dataset.rankVal);
+    element.dataset.rankVal=String(row.value);
+    animateSingleNumber(element.lastChild,Number.isFinite(prevVal)?prevVal:0,row.value,format,isNew?340:290);
     if(container.children[index]!==element) container.insertBefore(element,container.children[index]||null);
     if(isNew) freshRows.push({element,fill,index});
     else keptRows.push({element,name:row.name});
@@ -2076,6 +2254,7 @@ function renderGeo(){
       `<button class="pgbtn" data-p="prev"${geoPage<=1?" disabled":""}>‹ 上一页</button>` +
       `<span>第 ${geoPage} / ${totalPages} 页 · 共 ${rows.length} 个国家</span>` +
       `<button class="pgbtn" data-p="next"${geoPage>=totalPages?" disabled":""}>下一页 ›</button>` : "";
+    animateNumbersIn($("#t_geo"),{selector:"tbody td.num, tfoot td.num",duration:320,stagger:12});
     return;
   }
 
@@ -2119,6 +2298,7 @@ function renderGeo(){
     `<button class="pgbtn" data-p="prev"${geoPage<=1?" disabled":""}>‹ 上一页</button>` +
     `<span>第 ${geoPage} / ${totalPages} 页 · 共 ${rows.length} 个国家</span>` +
     `<button class="pgbtn" data-p="next"${geoPage>=totalPages?" disabled":""}>下一页 ›</button>` : "";
+  animateNumbersIn($("#t_geo"),{selector:"tbody td.num, tfoot td.num",duration:320,stagger:12});
 }
 $("#geo_region").addEventListener("change",()=>{geoRegion=$("#geo_region").value;geoPage=1;renderGeo();fadeBody($("#t_geo tbody"));});
 $("#geo_goal").addEventListener("change",()=>{geoGoal=$("#geo_goal").value;geoRegion="all";geoPage=1;renderGeo();fadeBody($("#t_geo tbody"));});
@@ -2310,6 +2490,7 @@ function klChips(){
   }else{
     srow.classList.remove("is-collapsed");
     srow.inert=false;
+    const prevSiteCnt=snapshotNumbers($("#kl_site"),"button .cnt",el=>el.closest("button")?.dataset.v||"");
     const cnt={};
     (klData.links||[]).forEach(l=>cnt[l.site]=(cnt[l.site]||0)+1);
     const opts=[{key:"ALL",label:"全部",count:(klData.links||[]).length}]
@@ -2318,15 +2499,18 @@ function klChips(){
     $("#kl_site").innerHTML=opts
       .map(o=>`<button data-v="${o.key}" class="${klSite===o.key?"on":""}${o.count?"":" zero"}">${o.label}<span class="cnt">${o.count}</span></button>`).join("");
     syncPillSlider($("#kl_site"));
+    animateNumbersIn($("#kl_site"),{selector:"button .cnt",duration:280,prevMap:prevSiteCnt,keyFn:el=>el.closest("button")?.dataset.v||""});
   }
 
   // 品类行：条数按当前站点重算，不跨站
+  const prevCatCnt=snapshotNumbers($("#kl_cat"),"button .cnt",el=>el.closest("button")?.dataset.v||"");
   const cats=(klData.categories||[]).map(c=>({...c,count:links.filter(l=>l.category===c.key).length}));
   if(klCat!=="all"&&!cats.some(c=>c.key===klCat&&c.count>0)) klCat="all";
   $("#kl_cat").innerHTML =
     [{key:"all",label:"全部品类",count:links.length}].concat(cats)
       .map(c=>`<button data-v="${c.key}" class="${klCat===c.key?"on":""}">${c.label}<span class="cnt">${c.count}</span></button>`).join("");
   syncPillSlider($("#kl_cat"));
+  animateNumbersIn($("#kl_cat"),{selector:"button .cnt",duration:280,prevMap:prevCatCnt,keyFn:el=>el.closest("button")?.dataset.v||""});
 
   // 市场行：只有全球站才拆 美国/欧洲/加拿大/澳大利亚
   const useMkt = site==="GLOBAL";
@@ -2334,6 +2518,7 @@ function klChips(){
   mrow.classList.toggle("is-collapsed",!useMkt);
   mrow.inert=!useMkt;
   if(!useMkt){ klMarket="all"; syncPillSlider($("#kl_market"),true); return; }
+  const prevMktCnt=snapshotNumbers($("#kl_market"),"button .cnt",el=>el.closest("button")?.dataset.v||"");
   const mkts=MK_COLS.map(k=>({
     key:k,label:MARKET_CN[k],
     cost:links.reduce((s,l)=>s+(((l.by_market||{})[k]||{}).cost||0),0)
@@ -2342,6 +2527,7 @@ function klChips(){
   $("#kl_market").innerHTML = mkts
     .map(m=>`<button data-v="${m.key}" class="${klMarket===m.key?"on":""}">${m.label}<span class="cnt">${usdS(m.cost)}</span></button>`).join("");
   syncPillSlider($("#kl_market"));
+  animateNumbersIn($("#kl_market"),{selector:"button .cnt",duration:300,prevMap:prevMktCnt,keyFn:el=>el.closest("button")?.dataset.v||""});
 }
 $("#kl_site").addEventListener("click",e=>{
   const b=e.target.closest("button[data-v]"); if(!b) return;
@@ -2445,6 +2631,7 @@ function renderKL(){
     `<td class="num">${T.clicks?usd(T.cost/T.clicks):"—"}</td>`+
     `<td class="num">${fmt(T.conv)}</td><td class="num">${T.conv?usd(T.cost/T.conv):"—"}</td>`+
     `<td class="num">${T.cost?(T.value/T.cost).toFixed(2):"—"}</td></tr>`;
+  animateNumbersIn(t,{selector:"tbody td.num, tfoot td.num",duration:320,stagger:10});
 
   // KPI（跟随筛选）
   const act=rows.filter(r=>r.cost>0).length;
@@ -2524,6 +2711,7 @@ function renderBF(){
   $("#t_bf tfoot").innerHTML = `<tr><td>汇总（${rows.length} 条）</td>` +
     (bfCompare? `<td class="num">${costCell}</td><td class="num">${usd(S.cost_prev)}</td><td class="num">${wowCell(S.cost,S.cost_prev,S.cost-S.cost_prev)}</td>` : `<td class="num">${costCell}</td>`) +
     `<td class="num">-</td><td class="num">${fmt(S.clicks)}</td><td class="num">${sctr}%</td><td class="num">${usd(scpc)}</td><td class="num">${fmt(S.conversions)}</td><td class="num">${usd(scpa)}</td><td class="num">${sroas}</td></tr>`;
+  animateNumbersIn($("#t_bf"),{selector:"tbody td.num, tfoot td.num",duration:320,stagger:12});
 }
 $("#t_bf thead").addEventListener("click", e=>{
   const th = e.target.closest("th");
@@ -2570,7 +2758,7 @@ function fuSumRow(label, s){
   return `<td colspan="4">${label}</td><td class="num">${usd(s.cost)}</td><td class="num">${fmt(s.clicks)}</td><td class="num">${usd(s.cpc)}</td><td class="num">${fmt(s.conversions)}</td><td class="num">${usd(s.cpa)}</td>`;
 }
 
-function renderFU(){
+function renderFU(animateRows=true){
   const fs = $("#fu_site").value, fc = $("#fu_channel").value, fp = $("#fu_campaign").value;
   const search=$("#landing-search").value.trim().toLocaleLowerCase();
   const rows = uRows.filter(r=>
@@ -2605,10 +2793,13 @@ function renderFU(){
       [usd(r.cost),fmt(r.clicks),usd(r.cpc),fmt(r.conversions),usd(r.cpa)].map(value=>'<td class="num">'+value+'</td>').join("")+'</tr>';
   }).join(""):'<tr><td colspan="9">暂无数据</td></tr>';
 
+  const prevFuFoot=snapshotNumbers($("#t_url tfoot"),"td.num");
   const pg = fuAgg(pageRows), all = fuAgg(rows);
   $("#t_url tfoot").innerHTML =
     `<tr>${fuSumRow(`本页汇总（${pageRows.length} 条）`, pg)}</tr>` +
     `<tr>${fuSumRow(`全部汇总（${rows.length} 条）`, all)}</tr>`;
+  if(animateRows) animateNumbersIn($("#t_url tbody"),{selector:"td.num",duration:320,stagger:12});
+  animateNumbersIn($("#t_url tfoot"),{selector:"td.num",duration:300,prevMap:prevFuFoot});
 
   $("#url_more").innerHTML = totalPages>1?
     `<button class="pgbtn" data-p="prev"${fuPage<=1?" disabled":""}>‹ 上一页</button>` +
@@ -2631,7 +2822,7 @@ function httpUrl(raw){
 function decodePath(path){
   try{return decodeURIComponent(path);}catch{return path;}
 }
-$("#landing-search").oninput=()=>{fuPage=1;renderFU();};
+$("#landing-search").oninput=()=>{fuPage=1;renderFU(false);};
 $("#t_url").addEventListener("click",event=>{
   const button=event.target.closest("[data-landing]");
   if(!button) return;
@@ -2642,6 +2833,7 @@ $("#t_url").addEventListener("click",event=>{
     rows.map(row=>'<tr><td>'+esc(row.campaign_name)+'</td><td>'+esc(CHN[row.channel]||row.channel)+
       (row.asset_groups?.length?'<small class="asset-names">'+row.asset_groups.map(esc).join("、")+'</small>':"")+
       '</td><td class="num">'+usd(row.cost)+'</td></tr>').join("")+'</tbody></table></div>';
+  animateNumbersIn($("#landing-detail-content"),{selector:"td.num",duration:340,stagger:15});
   $("#landing-copy").onclick=async event=>{
     const button=event.currentTarget;
     try{
@@ -2733,7 +2925,7 @@ $("#campaign-columns").onchange=event=>{
 $("#campaign-search").oninput=()=>{
   if(!campData) return;
   campPage=1;
-  renderCampTable();
+  renderCampTable(false);
 };
 function chgCell(r){
   if(r.change_pct==null) return '<span class="chg flat">新</span>';
@@ -2761,7 +2953,7 @@ function renderCampKpis(rows){
     adsScope(campSite,campChannel,campGoal,campStatus,$("#campaign-search").value,campQuadrant,campQuadrant?quadrantTarget:null));
 }
 
-function renderCampTable(){
+function renderCampTable(animateRows=true){
   const rows=campFiltered();
   renderCampKpis(rows);
   const pageRows=rows.slice((campPage-1)*CAMP_CAP,campPage*CAMP_CAP);
@@ -2777,6 +2969,7 @@ function renderCampTable(){
       `<td class="num">${fmt(r.conversions)}</td><td class="num">${r.cost>0?usd(r.cpa):"-"}</td>`+
       `<td class="num">${roasCell(r)}</td><td class="num">${r.active_days}</td></tr>`;
   }).join("") : '<tr><td colspan="15" style="text-align:center;color:var(--tx2);padding:24px">当前筛选下没有系列</td></tr>';
+  if(animateRows) animateNumbersIn($("#t_camp"),{selector:"tbody td.num",duration:320,stagger:12});
   // 本页汇总 + 全部汇总（当前筛选）
   const sumLine=(label,arr)=>{
     const c=arr.reduce((s,r)=>s+r.cost,0), v=arr.reduce((s,r)=>s+r.conv_value,0), n=arr.reduce((s,r)=>s+r.conversions,0);
@@ -2788,9 +2981,11 @@ function renderCampTable(){
       `<span>ROAS <strong>${c?(v/c).toFixed(2):"-"}</strong></span></div>`;
   };
   const campSumEl=$("#camp_sum");
+  const prevSumNums=snapshotNumbers(campSumEl,"strong");
   const nextSumHtml=sumLine("本页汇总",pageRows)+sumLine("全部汇总",rows);
   const sumChanged=campSumEl.innerHTML&&campSumEl.innerHTML!==nextSumHtml;
   campSumEl.innerHTML=nextSumHtml;
+  animateNumbersIn(campSumEl,{selector:"strong",duration:300,prevMap:prevSumNums});
   if(sumChanged) pulseElement(campSumEl,"flash-highlight",380);
   const totalPages=Math.ceil(rows.length/CAMP_CAP);
   $("#camp_more").innerHTML = totalPages>1 ?
@@ -2811,6 +3006,7 @@ function renderCampTable(){
           card.classList.add("kpi-enter");
         });
       }
+      animateNumbersIn(kpiWrap,{selector:".kpi .v",duration:380,stagger:35});
       $("#campaign-detail").showModal();
     }
   });
@@ -2832,6 +3028,7 @@ function renderCampSite(){
     `<tr><td><b>${v.site}</b></td><td><span class="pill">${v.goal}</span></td><td class="num">${v.n}</td><td class="num">${usd(v.cost)}</td>`+
     `<td class="num">${usd(v.budget)}</td><td class="num">${v.budget?((v.cost/(v.budget*campData.days))*100).toFixed(0)+"%":"-"}</td>`+
     `<td class="num">${v.cost?(v.val/v.cost).toFixed(2):"-"}</td></tr>`).join("");
+  animateNumbersIn($("#t_csite"),{selector:"tbody td.num",duration:320,stagger:12});
 }
 
 function renderCampType(){
@@ -2846,6 +3043,7 @@ function renderCampType(){
   $("#t_ctype tbody").innerHTML=rows.map(v=>
     `<tr><td><span class="pill">${CHN[v.ch]||v.ch}</span></td><td><span class="pill">${v.goal}</span></td><td class="num">${v.n}</td><td class="num">${usd(v.cost)}</td>`+
     `<td class="num">${total?(v.cost/total*100).toFixed(1)+"%":"-"}</td><td class="num">${v.cost?(v.val/v.cost).toFixed(2):"-"}</td></tr>`).join("");
+  animateNumbersIn($("#t_ctype"),{selector:"tbody td.num",duration:320,stagger:12});
 }
 
 function renderCampTop(){
@@ -2854,6 +3052,7 @@ function renderCampTop(){
     `<tr><td>${i+1}</td><td>${r.account_name}</td><td title="${esc(r.campaign_name)}" class="camp-name">${r.campaign_name}</td>`+
     `<td class="num">${usd(r.cost)}</td><td class="num">${usd(r.prev_cost)}</td><td class="num">${chgCell(r)}</td>`+
     `<td class="num">${roasCell(r)}</td></tr>`).join("");
+  animateNumbersIn($("#t_ctop"),{selector:"tbody td.num",duration:320,stagger:12});
 }
 
 let campQuadrant="", quadrantMedian=0, quadrantTarget=1;
@@ -2875,25 +3074,15 @@ function renderCampQuad(animateChange=false){
   const container=$("#c_quad");
   container.innerHTML=Object.keys(counts).map(key=>'<button class="q '+styles[key]+'" data-quadrant="'+key+'"'+(counts[key]?"":" disabled")+
     '><span class="qt">'+quadrantLabels[key]+'</span><span class="qn">'+counts[key]+'</span></button>').join("");
-  if(animateChange&&!reducedMotion.matches){
+  if(!reducedMotion.matches){
     Object.keys(counts).forEach(key=>{
-      const oldVal=prevQuadCounts.get(key);
-      if(oldVal!=null&&oldVal!==counts[key]){
-        const btn=container.querySelector(`[data-quadrant="${key}"]`);
-        const numEl=btn?.querySelector(".qn");
-        if(btn) pulseElement(btn,"is-pulsing",360);
-        if(numEl){
-          const target=counts[key];
-          let startAt;
-          const step=(ts)=>{
-            if(!numEl.isConnected) return;
-            startAt??=ts;
-            const p=Math.min(1,(ts-startAt)/240);
-            numEl.textContent=String(Math.round(oldVal+(target-oldVal)*(1-(1-p)**3)));
-            if(p<1) requestAnimationFrame(step);
-          };
-          requestAnimationFrame(step);
-        }
+      const oldVal=prevQuadCounts.has(key)?prevQuadCounts.get(key):0;
+      const target=counts[key];
+      const btn=container.querySelector(`[data-quadrant="${key}"]`);
+      const numEl=btn?.querySelector(".qn");
+      if(animateChange&&prevQuadCounts.has(key)&&oldVal!==target&&btn) pulseElement(btn,"is-pulsing",360);
+      if(numEl&&oldVal!==target){
+        animateSingleNumber(numEl,oldVal,target,v=>String(Math.round(v)),animateChange?260:360);
       }
     });
   }
@@ -2996,6 +3185,7 @@ function renderCampExtra(){
     :'<tr><td colspan="7" style="text-align:center;color:var(--tx2);padding:20px">无</td></tr>';
   const tp=Math.ceil(all.length/CAMP_CAP);
   $("#cextra_more").innerHTML=tp>1?`共 ${all.length} 个 · 第 ${campExtraPage}/${tp} 页 <button class="pgbtn" data-p="prev"${campExtraPage<=1?" disabled":""}>‹ 上一页</button><button class="pgbtn" data-p="next"${campExtraPage>=tp?" disabled":""}>下一页 ›</button>`:`共 ${all.length} 个`;
+  animateNumbersIn($("#t_cextra"),{selector:"tbody td.num",duration:320,stagger:12});
 }
 
 function renderCampaign(){
@@ -3167,7 +3357,9 @@ function renderPw(){
     html+=`<div class="pw-note">未归入三类产品的广告系列 ${un.count} 个（区间消耗 ${usd(un.cost)}）未纳入本表——多为 FDM 基础款、活动、干燥箱等其他产品线。工程材料/树脂按命名关键词归类（含"工程 / 树脂 / resin"），AMS heater 按产品链接抓取。</div>`;
   }
   html+='<div class="pw-note">口径：工程材料/树脂按广告系列命名分类（来自 daily.json）；<b>AMS heater 按产品链接抓取消耗</b>（final_url + asset_url 两数据源相加，覆盖德/英/法/意 + 全球站产品页，已排除 AMS Lite），全球站按系列名的 us/eu/ca/au 细分美国/欧洲/加拿大/澳大利亚。ROAS = 转化价值 ÷ 花费，归因 ACOS = 花费 ÷ 转化价值，购物 = 转化次数。环比 = 最近一周 vs 前一周。</div>';
+  const prevPwSummary=snapshotNumbers($("#pw_content"),"details.pw-group > summary small");
   renderWithMetrics($("#pw_content"),html,pwScope);
+  animateNumbersIn($("#pw_content"),{selector:"details.pw-group > summary small",duration:340,stagger:25,prevMap:prevPwSummary});
 }
 
 // ===== 店铺销售周报（Shopify） =====
@@ -3244,7 +3436,9 @@ function renderSp(){
     html+="</tbody></table></div></div></details>";
   }
   html+='<div class="pw-note">口径：订单数据来自各 Shopify 店铺 Admin API（销售额按当期汇率换算 USD，扣退款得净销售额）；Google消耗来自 Google Ads 抓取的 daily.json，全球站按系列名 us/eu/ca/au 归属，<b>不包含 Facebook 等其他渠道投放</b>。<b>Google ACOS = Google消耗 ÷ 店铺净销售额 × 100%</b>，百分比越低越好；分母含自然流量与复购，故低于 Google 后台归因 ACOS，请作为店铺整体健康的参考而非 Google 广告单独归因。数据更新于 '+(spData.data_date||'—')+'。</div>';
+  const prevSpSummary=snapshotNumbers($("#sp_content"),"details.pw-group > summary small");
   renderWithMetrics($("#sp_content"),html,spScope);
+  animateNumbersIn($("#sp_content"),{selector:"details.pw-group > summary small",duration:340,stagger:25,prevMap:prevSpSummary});
   bindSyncedTrends($("#sales-trend"),series,row=>row.weekRange+" · 净销售额 "+usd(row.net)+" · Google 消耗 "+usd(row.cost)+" · ACOS "+(row.acos==null?"—":fmt(row.acos)+"%"));
   const rank=groups.map(group=>({name:group.site,value:group.rows.at(-1)?.net||0})).sort((a,b)=>b.value-a.value);
   const container=priorRank||$("#sales-rank");
@@ -3295,13 +3489,14 @@ function filteredKeywords(){
     (mode!=="zero"||(row.cost>0&&!row.conversions))).sort((a,b)=>b.cost-a.cost);
   return {actual,term,rows:mode==="top"?rows.slice(0,20):rows};
 }
-let keywordCopyTimer=null;
-function renderKeywords(animate=false){
+let keywordCopyTimer=null, prevKeywordCount=0;
+function renderKeywords(animate=true){
   const {actual,term,rows}=filteredKeywords();
   const countEl=$("#keyword-result-count");
   const nextCount=rows.length+" 条结果";
   const countChanged=countEl.textContent&&countEl.textContent!==nextCount;
-  countEl.textContent=nextCount;
+  animateSingleNumber(countEl,prevKeywordCount,rows.length,v=>Math.round(v)+" 条结果",260);
+  prevKeywordCount=rows.length;
   if(countChanged) pulseElement(countEl,"flash-highlight",340);
   $("#keyword-copy-status").textContent="";
   $("#keyword-copy-status").classList.remove("is-fading");
@@ -3315,7 +3510,10 @@ function renderKeywords(animate=false){
     return '<tr><td><strong>'+esc(row[term])+'</strong></td>'+identity+
       values.map(value=>'<td class="num">'+value+'</td>').join("")+'</tr>';
   }).join("")||'<tr><td colspan="'+(actual?9:10)+'">所选条件下暂无数据</td></tr>';
-  if(animate) fadeBody(tbody);
+  if(animate){
+    fadeBody(tbody);
+    animateNumbersIn(tbody,{selector:"td.num",duration:300,stagger:5,maxDelay:80});
+  }
   const pages=Math.max(1,Math.ceil(rows.length/KEYWORD_LIMIT));
   more.innerHTML=pages>1?'<button data-step="-1" '+(keywordPage===1?"disabled":"")+'>上一页</button> 第 '+keywordPage+' / '+pages+' 页 <button data-step="1" '+(keywordPage===pages?"disabled":"")+'>下一页</button> · '+rows.length+' 条':rows.length+" 条";
 }
@@ -3388,6 +3586,7 @@ async function load(reload=false){
       lastBC.filter(r=>appliedAccount==="all"||r.account_id===appliedAccount)
             .forEach(r=>chBudgets[r.channel]=(chBudgets[r.channel]||0)+r.budget_micros/1e6);
       fillTable("#t_channel", c.records, r=>`<tr><td><span class="pill">${CHN[r.channel]||r.channel}</span></td><td class="num">${chBudgets[r.channel]?usd(chBudgets[r.channel]):"-"}</td><td class="num">${usd(r.cost)}</td><td class="num">${shareBar(r.cost,totalCost)}</td><td class="num">${fmt(r.impressions)}</td><td class="num">${fmt(r.clicks)}</td><td class="num">${r.ctr}%</td><td class="num">${usd(r.cpc)}</td><td class="num">${fmt(r.conversions)}</td><td class="num">${r.roas||"-"}</td></tr>`);
+      animateNumbersIn($("#t_channel"),{selector:"tbody td.num",duration:320,stagger:14});
     }else if(page==="p_campaign"){
       const result=await fetchMetrics("campaigns");
       if(!current()) return;
@@ -3456,6 +3655,21 @@ async function load(reload=false){
   }
 }
 ["geo-tabs","landing-tabs","keyword-tabs"].forEach(id=>$("#"+id).addEventListener("panechange",loadActivePage));
+$("#p_account .section-tabs").addEventListener("panechange",()=>{
+  const active=activeSection($("#p_account"))?.dataset.pane;
+  if(active==="account-budget"){
+    animateNumbersIn($("#t_bc"),{selector:"td.num",duration:320,stagger:14});
+    animateNumbersIn($("#t_week"),{selector:"td.num",duration:320,stagger:14});
+  }else if(active==="account-channel"){
+    animateNumbersIn($("#t_channel"),{selector:"tbody td.num",duration:320,stagger:14});
+  }
+});
+$("#campaign-tabs").addEventListener("panechange",()=>{
+  const active=activeSection($("#p_campaign"))?.dataset.pane;
+  if(active==="campaign-analysis"){
+    animateNumbersIn($("#campaign-analysis"),{selector:"tbody td.num, #c_quad .qn",duration:320,stagger:10});
+  }
+});
 
 // 数据新鲜度：上次更新时间 + 下次自动刷新倒计时
 function fmtDur(ms){
